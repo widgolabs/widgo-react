@@ -161,4 +161,9 @@ describe("checklist.css", () => {
     );
     expect(count?.body).toMatch(/color:\s*inherit/);
   });
+
+  it("sizes the pill to its words even next to the chat's 56px launcher rule", () => {
+    const pill = rules.find((r) => r.selector === "[data-widgo-ck] [data-widgo-ck-pill]");
+    expect(pill?.body).toMatch(/width:\s*auto/);
+  });
 });

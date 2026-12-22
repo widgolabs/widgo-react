@@ -76,6 +76,9 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  /* The pill is a shared launcher, and the chat's sheet fixes every launcher at 56px: reset it so
+     loading both sheets can't squash the pill into a circle. */
+  width: auto;
   max-width: calc(100vw - var(--widgo-offset) * 2);
   height: 44px;
   margin: 0;
