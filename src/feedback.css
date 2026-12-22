@@ -105,20 +105,23 @@
   filter: blur(2px);
   transform: rotate(45deg) scale(0.9);
 }
-/* The tab: vertical text on the edge, mid-viewport. Beats the chat's launcher rules if both load. */
+/* The tab: vertical text on the edge, mid-viewport. Beats the chat's launcher rules if both load.
+   Physical insets: vertical text turns the logical ones, so RTL and start are spelled out. */
 [data-widgo-fb][data-placement="tab"] [data-widgo-launcher] {
-  top: 50%;
-  bottom: auto;
-  inset-inline: auto 0;
+  inset: 50% 0 auto auto;
   width: auto;
   height: auto;
   padding: 14px 9px;
   translate: 0 -50%;
   writing-mode: vertical-rl;
 }
-[data-widgo-fb][data-placement="tab"][data-position="start"] [data-widgo-launcher] {
-  inset-inline: 0 auto;
+[data-widgo-fb][data-placement="tab"]:is([data-position="start"], :dir(rtl)) [data-widgo-launcher] {
+  inset: 50% auto auto 0;
   rotate: 180deg;
+}
+[data-widgo-fb][data-placement="tab"][data-position="start"]:dir(rtl) [data-widgo-launcher] {
+  inset: 50% 0 auto auto;
+  rotate: none;
 }
 
 /* A <dialog>, so its UA margin, max sizes, border, padding and inset are neutralised. */
@@ -129,13 +132,13 @@
   padding: 0;
   border: 0;
   color: inherit;
+  background: transparent;
   overflow: auto;
 }
 [data-widgo-fb] dialog[data-widgo-fb-panel] {
   position: fixed;
   z-index: var(--widgo-z);
   display: block;
-  background: transparent;
   transition:
     opacity 300ms var(--widgo-ease),
     transform 300ms var(--widgo-ease),
@@ -320,8 +323,7 @@
     [data-widgo-fb-comment],
     [data-widgo-fb-error],
     [data-widgo-fb-send],
-    [data-widgo-fb-thanks],
-    [data-widgo-fb-thanks] p
+    [data-widgo-fb-thanks]
   ) {
   margin: 0;
   padding: 0;
@@ -359,16 +361,12 @@
 }
 [data-widgo-fb][data-styled="true"][data-placement="tab"] [data-widgo-launcher] {
   padding: 14px 9px;
+  /* Rounded toward the page on either edge: a left-edge tab is turned 180deg. */
   border-radius: 10px 0 0 10px;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.01em;
 }
-/* Physical corners: vertical text turns the logical ones. A start tab is turned 180deg. */
-[data-widgo-fb][data-styled="true"][data-placement="tab"]:dir(rtl) [data-widgo-launcher] {
-  border-radius: 0 10px 10px 0;
-}
-
 [data-styled="true"] [data-widgo-fb-panel] {
   border-radius: var(--widgo-radius);
   background: var(--widgo-panel-bg);
@@ -579,6 +577,9 @@
 [data-styled="true"] [data-widgo-fb-thanks] {
   padding: 8px 0 4px;
   font-weight: 500;
+}
+[data-styled="true"] [data-widgo-fb-thanks] > p {
+  margin: 0;
 }
 [data-styled="true"] [data-widgo-fb-thanks]:focus {
   outline: none;
