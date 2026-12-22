@@ -43,6 +43,14 @@ export default defineConfig({
         replacement: resolve(import.meta.dirname, "../src/changelog.css"),
       },
       {
+        find: /^@widgo\/react\/checklist$/,
+        replacement: resolve(import.meta.dirname, "../src/checklist/index.tsx"),
+      },
+      {
+        find: /^@widgo\/react\/checklist\.css$/,
+        replacement: resolve(import.meta.dirname, "../src/checklist.css"),
+      },
+      {
         find: /^@widgo\/react\/styles\.css$/,
         replacement: resolve(import.meta.dirname, "../src/styles.css"),
       },
@@ -60,6 +68,7 @@ export default defineConfig({
         feedback: resolve(import.meta.dirname, "feedback.html"),
         consent: resolve(import.meta.dirname, "consent.html"),
         changelog: resolve(import.meta.dirname, "changelog.html"),
+        checklist: resolve(import.meta.dirname, "checklist.html"),
       },
     },
   },

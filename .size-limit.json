@@ -62,6 +62,13 @@
     "gzip": true
   },
   {
+    "name": "checklist",
+    "path": "dist/checklist/index.js",
+    "limit": "4.25 KB",
+    "ignore": ["react", "react-dom"],
+    "gzip": true
+  },
+  {
     "name": "styles.css",
     "path": "dist/styles.css",
     "limit": "7.75 KB",
@@ -100,6 +107,13 @@
     "name": "changelog.css",
     "path": "dist/changelog.css",
     "limit": "4 KB",
+    "rolldown": false,
+    "gzip": true
+  },
+  {
+    "name": "checklist.css",
+    "path": "dist/checklist.css",
+    "limit": "3.75 KB",
     "rolldown": false,
     "gzip": true
   }

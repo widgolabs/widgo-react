@@ -9,6 +9,7 @@ const clientEntries = new Set([
   "feedback/index",
   "consent/index",
   "changelog/index",
+  "checklist/index",
 ]);
 
 export default defineConfig({
@@ -22,6 +23,7 @@ export default defineConfig({
     "feedback/index": "src/feedback/index.tsx",
     "consent/index": "src/consent/index.tsx",
     "changelog/index": "src/changelog/index.tsx",
+    "checklist/index": "src/checklist/index.tsx",
   },
   format: "esm",
   platform: "neutral",
@@ -34,6 +36,7 @@ export default defineConfig({
     { from: "src/feedback.css", to: "dist" },
     { from: "src/consent.css", to: "dist" },
     { from: "src/changelog.css", to: "dist" },
+    { from: "src/checklist.css", to: "dist" },
   ],
   outputOptions: {
     // The pieces every widget shares stay in one chunk, so a new widget importing only some of
