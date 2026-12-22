@@ -115,9 +115,10 @@
   pointer-events: none;
   animation: widgo-cl-pop 300ms cubic-bezier(0.23, 1, 0.32, 1);
 }
-/* The tab turns its text, so its dot sits on the physical corner facing the page. */
+/* The tab turns its text, so its dot sits inside the physical top corner facing the page, light
+   on the dark tab rather than half outside it on the page. */
 [data-widgo-cl] [data-widgo-cl-badge][data-dot] {
-  inset: -3px auto auto -3px;
+  inset: 7px auto auto 7px;
   width: 10px;
   height: 10px;
 }
@@ -136,6 +137,10 @@
   padding: 14px 9px;
   translate: 0 -50%;
   writing-mode: vertical-rl;
+}
+/* Room for the dot before the text; the box's top stays the text's start even when turned. */
+[data-widgo-cl][data-launcher] [data-widgo-cl-tab]:has([data-dot]) {
+  padding-top: 24px;
 }
 [data-widgo-cl][data-launcher]:is([data-position="start"], :dir(rtl)) [data-widgo-cl-tab] {
   inset: 50% auto auto 0;
