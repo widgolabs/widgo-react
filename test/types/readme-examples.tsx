@@ -2,6 +2,7 @@
 // When the README changes, change the matching function here; a drifting API fails the build.
 import { useEffect, useState } from "react";
 import { fetchSSE } from "../../src/adapters";
+import { Changelog, type ChangelogEntry, useChangelog } from "../../src/changelog";
 import {
   type Consent,
   ConsentGate,
@@ -289,3 +290,46 @@ export function GoogleConsentMode(): React.JSX.Element {
     />
   );
 }
+
+// Changelog
+const updates: ChangelogEntry[] = [
+  {
+    id: "2026-12-20-dark-mode",
+    date: "2026-12-20",
+    title: "Dark mode",
+    body: <p>Every screen now follows your system theme.</p>,
+    tag: "New",
+    image: { src: "/updates/dark.png", alt: "The dashboard in dark mode" },
+    href: "/changelog/dark-mode",
+  },
+];
+
+export function ChangelogQuickStart(): React.JSX.Element {
+  return <Changelog entries={updates} moreHref="/changelog" />;
+}
+
+export function HelpMenu(): React.JSX.Element {
+  const changelog = useChangelog(updates);
+  return (
+    <>
+      <button type="button" onClick={() => changelog.setOpen(true)}>
+        What's new {changelog.unread > 0 && <span>{changelog.unread}</span>}
+      </button>
+      <Changelog
+        entries={updates}
+        launcher="none"
+        placement="drawer"
+        open={changelog.open}
+        onOpenChange={changelog.setOpen}
+      />
+    </>
+  );
+}
+
+declare const posts: { slug: string; date: string; title: string; markdown: string }[];
+export const fromMarkdown: ChangelogEntry[] = posts.map((post) => ({
+  id: post.slug,
+  date: post.date,
+  title: post.title,
+  body: <Markdown text={post.markdown} />,
+}));
