@@ -2,8 +2,8 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDisclosure, type Disclosure } from "../../src/core/disclosure";
+import { Launcher as BaseLauncher } from "../../src/react/launcher";
 import { DisclosureContext } from "../../src/react/shared/disclosure-context";
-import { Launcher as BaseLauncher } from "../../src/react/shared/launcher";
 
 afterEach(cleanup);
 

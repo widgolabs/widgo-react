@@ -2,6 +2,8 @@ import { createStore, type Store } from "./store";
 
 export type DisclosureState = { open: boolean };
 
+export const selectOpen = (s: DisclosureState): boolean => s.open;
+
 export type DisclosureActions = { open(): void; close(): void; toggle(): void };
 
 /** An open/close store, framework-free; the React layer reads it with `useStore`. */

@@ -4,24 +4,29 @@ import {
   forwardRef,
   type RefAttributes,
 } from "react";
-import type { DisclosureState } from "../../core/disclosure";
-import { useComposedRefs } from "../slot";
-import { ActionButton } from "./button";
+import { selectOpen } from "../../core/disclosure";
+import { ActionButton, type ActionButtonComponent } from "./button";
 import { useDisclosureContext } from "./disclosure-context";
+import { useComposedRefs } from "./refs";
 import { useStore } from "./use-store";
-
-const selectOpen = (s: DisclosureState) => s.open;
 
 export type LauncherProps = { asChild?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>;
 
+export type LauncherComponent = ForwardRefExoticComponent<
+  LauncherProps & RefAttributes<HTMLButtonElement>
+>;
+
 /** The button that opens and closes a widget's panel, with the widget's badge while closed. */
-export const Launcher: ForwardRefExoticComponent<LauncherProps & RefAttributes<HTMLButtonElement>> =
-  forwardRef<HTMLButtonElement, LauncherProps>(function Launcher({ children, ...rest }, ref) {
+export function createLauncher(Button: ActionButtonComponent): LauncherComponent {
+  return forwardRef<HTMLButtonElement, LauncherProps>(function Launcher(
+    { children, ...rest },
+    ref,
+  ) {
     const { store, ids, labels, launcherRef, label, badge } = useDisclosureContext();
     const open = useStore(store, selectOpen);
     const composed = useComposedRefs(ref, launcherRef);
     return (
-      <ActionButton
+      <Button
         aria-label={open ? labels.close : label}
         {...rest}
         ref={composed}
@@ -39,6 +44,10 @@ export const Launcher: ForwardRefExoticComponent<LauncherProps & RefAttributes<H
             {badge}
           </>
         )}
-      </ActionButton>
+      </Button>
     );
   });
+}
+
+/** The Slot-free launcher, for widgets with no custom trigger. */
+export const Launcher: LauncherComponent = /* @__PURE__ */ createLauncher(ActionButton);

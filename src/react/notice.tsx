@@ -7,9 +7,9 @@ import {
   type RefAttributes,
   useRef,
 } from "react";
+import { ActionButton } from "./button";
 import { useChatContext } from "./context";
 import { XIcon } from "./icons";
-import { ActionButton } from "./shared/button";
 import { useComposedRefs } from "./slot";
 
 export type NoticeVariant = "banner" | "card" | "inline" | "caption";

@@ -6,9 +6,9 @@ import {
   type RefAttributes,
 } from "react";
 import type { ChatState } from "../core/types";
+import { ActionButton } from "./button";
 import { useChatContext } from "./context";
 import { Icon } from "./icons";
-import { ActionButton } from "./shared/button";
 import { useChat } from "./use-chat";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>;
