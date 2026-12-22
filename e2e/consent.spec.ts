@@ -23,9 +23,18 @@ test.describe("consent", () => {
     await expect(card).toBeVisible();
     const reject = page.getByRole("button", { name: "Reject all" });
     const accept = page.getByRole("button", { name: "Accept all" });
-    const [r, a] = [await reject.boundingBox(), await accept.boundingBox()];
-    expect(Math.round(r?.height ?? 0)).toBe(Math.round(a?.height ?? -1));
-    expect(Math.round(r?.y ?? 0)).toBe(Math.round(a?.y ?? -1));
+    // Both measured in one frame: the card is still rising, so two reads could disagree.
+    const [r, a] = await page.evaluate(() =>
+      ["Reject all", "Accept all"].map((name) => {
+        const el = [...document.querySelectorAll("[data-widgo-cc-banner] button")].find(
+          (b) => b.textContent === name,
+        ) as HTMLElement;
+        const box = el.getBoundingClientRect();
+        return { height: Math.round(box.height), y: Math.round(box.y) };
+      }),
+    );
+    expect(r?.height).toBe(a?.height);
+    expect(r?.y).toBe(a?.y);
     const style = (el: Element) => {
       const s = getComputedStyle(el);
       return [s.color, s.backgroundColor, s.fontWeight, s.borderRadius].join();
