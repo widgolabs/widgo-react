@@ -10,7 +10,6 @@ import {
   type RefAttributes,
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -18,7 +17,7 @@ import type { Chat as ChatStore } from "../core/types";
 import { safeUrl } from "../core/url";
 import { useChatContext } from "./context";
 import { Icon } from "./icons";
-import { composeRefs } from "./slot";
+import { useComposedRefs } from "./slot";
 
 /** One host-supplied entry in the header menu. */
 export type MenuItem = {
@@ -102,7 +101,7 @@ export const Menu: ForwardRefExoticComponent<MenuProps & RefAttributes<HTMLDivEl
     const anchor = useRef<HTMLDivElement | null>(null);
     const trigger = useRef<HTMLButtonElement | null>(null);
     const popup = useRef<HTMLDivElement | null>(null);
-    const composed = useMemo(() => composeRefs(ref, anchor), [ref]);
+    const composed = useComposedRefs(ref, anchor);
 
     const close = (focusTrigger: boolean): void => {
       setOpen(false);

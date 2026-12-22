@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import type { ReplyAnimation } from "./context";
+import { matches } from "./shared/dialog";
 import { Text } from "./text";
 
 const CHUNK = 8;
@@ -20,9 +21,7 @@ type Renderer = ComponentType<{ text: string }>;
 /** True while the reader asks for less movement, read once for an initial SSR-safe value. */
 function useReducedMotion(): boolean {
   const query = "(prefers-reduced-motion: reduce)";
-  const [reduce, setReduce] = useState(
-    () => typeof matchMedia === "function" && matchMedia(query).matches,
-  );
+  const [reduce, setReduce] = useState(() => matches(query));
   useEffect(() => {
     if (typeof matchMedia !== "function") return;
     const list = matchMedia(query);

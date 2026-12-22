@@ -13,7 +13,7 @@ import {
 import type { ChatState, Message as MessageType } from "../core/types";
 import { useChatContext } from "./context";
 import { InitialIds, Message } from "./message";
-import { composeRefs } from "./slot";
+import { useComposedRefs } from "./slot";
 import { useChat } from "./use-chat";
 import { useStickToBottom } from "./use-stick-to-bottom";
 
@@ -59,7 +59,7 @@ export const Messages: ForwardRefExoticComponent<MessagesProps & RefAttributes<H
     // Replies get the avatar's gutter only when the face sits beside them.
     const gutter = Boolean(avatar) && avatarPlacement !== "header";
     const stick = useStickToBottom();
-    const composed = useMemo(() => composeRefs(ref, stick.scrollRef), [ref, stick.scrollRef]);
+    const composed = useComposedRefs(ref, stick.scrollRef);
 
     // One shared clock for every relative time, and only while the panel is open.
     const [, setTick] = useState(0);

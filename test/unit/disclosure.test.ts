@@ -53,7 +53,7 @@ describe("createDisclosure", () => {
 describe("disclosure", () => {
   it("folds the open and close patches into the same change", () => {
     const store = createStore({ open: false, unread: 3, expanded: true });
-    const d = disclosure(store, { unread: 0 }, { expanded: false });
+    const d = disclosure(store.get, store.set, { unread: 0 }, { expanded: false });
     d.open();
     expect(store.get()).toEqual({ open: true, unread: 0, expanded: true });
     d.toggle();

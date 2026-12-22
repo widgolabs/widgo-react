@@ -5,7 +5,6 @@ import {
   type KeyboardEvent,
   type RefAttributes,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -13,8 +12,8 @@ import { plainText } from "../core/plain-text";
 import type { ChatState } from "../core/types";
 import { useChatContext } from "./context";
 import { XIcon } from "./icons";
-import { composeRefs } from "./slot";
-import { isZeroDuration } from "./transition";
+import { afterTransition, isEscape, nextFrame } from "./shared/dialog";
+import { useComposedRefs } from "./slot";
 
 export type PopupsProps = Omit<HTMLAttributes<HTMLDivElement>, "children">;
 
@@ -22,8 +21,6 @@ type Item = { id: string; text: string; leaving: boolean };
 
 const MAX = 2;
 const HIDE_MS = 8000;
-// Fallback for a missed `transitionend`, comfortably past the exit transition.
-const EXIT_FALLBACK_MS = 400;
 
 // A screen reader reads the whole name before the role; the visible text is clamped anyway.
 const NAME_MAX = 140;
@@ -68,8 +65,7 @@ function Popup({ item, paused, dismissLabel, onOpen, onDismiss, onRemoved }: Pop
 
   // A frame after insertion, so CSS sees the closed state first and transitions from it.
   useEffect(() => {
-    const frame = requestAnimationFrame(() => setShown(true));
-    return () => cancelAnimationFrame(frame);
+    return nextFrame(() => setShown(true));
   }, []);
 
   // Counts down only while nothing pauses it, keeping whatever time was left.
@@ -97,21 +93,11 @@ function Popup({ item, paused, dismissLabel, onOpen, onDismiss, onRemoved }: Pop
     }
     // On its way out: no clicks or focus. Set imperatively, as React 18 and 19 disagree on `inert`.
     el.inert = true;
-    const done = () => onRemoved(id);
-    if (getComputedStyle(el).transitionDuration.split(",").every(isZeroDuration)) return done();
-    const onEnd = (e: Event) => {
-      if (e.target === el) done();
-    };
-    const timer = setTimeout(done, EXIT_FALLBACK_MS);
-    el.addEventListener("transitionend", onEnd);
-    return () => {
-      clearTimeout(timer);
-      el.removeEventListener("transitionend", onEnd);
-    };
+    return afterTransition(el, () => onRemoved(id));
   }, [leaving, id, onRemoved, launcherRef]);
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== "Escape" || e.nativeEvent.isComposing) return;
+    if (!isEscape(e)) return;
     e.preventDefault();
     dismiss();
   };
@@ -155,7 +141,7 @@ export const Popups: ForwardRefExoticComponent<PopupsProps & RefAttributes<HTMLD
     const [focused, setFocused] = useState(false);
     const [hidden, setHidden] = useState(hiddenTab);
     const stack = useRef<HTMLDivElement | null>(null);
-    const composed = useMemo(() => composeRefs(ref, stack), [ref]);
+    const composed = useComposedRefs(ref, stack);
 
     // Watches the store directly, so each commit is compared with the one before it.
     useEffect(() => {

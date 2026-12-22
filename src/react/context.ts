@@ -1,6 +1,7 @@
-import { type ComponentType, createContext, type RefObject, useContext, useMemo } from "react";
+import { type ComponentType, type RefObject, useContext, useMemo } from "react";
 import type { Attachment, Chat, ChatState, Message } from "../core/types";
 import type { AvatarRenderer, AvatarShape } from "./avatar";
+import { DisclosureContext, type DisclosureContextValue } from "./shared/disclosure-context";
 import { useChat } from "./use-chat";
 
 export type ThinkingStyle = "orb" | "dots" | "shimmer" | "bubble";
@@ -190,7 +191,7 @@ export function useComposer(): ComposerApi {
   );
 }
 
-export type ChatContextValue = {
+export type ChatContextValue = DisclosureContextValue & {
   chat: Chat;
   ids: { panel: string; title: string };
   labels: Labels;
@@ -227,8 +228,9 @@ export type ChatContextValue = {
   feedbackAnimation: FeedbackAnimation;
 };
 
+/** The shared widget context, widened: the chat's launcher reads the same value. */
 export const ChatContext: React.Context<ChatContextValue | null> =
-  createContext<ChatContextValue | null>(null);
+  DisclosureContext as React.Context<ChatContextValue | null>;
 
 export function useChatContext(): ChatContextValue {
   const ctx = useContext(ChatContext);

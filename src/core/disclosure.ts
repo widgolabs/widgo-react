@@ -12,16 +12,16 @@ export interface Disclosure extends DisclosureActions {
 
 /** Open/close actions over any store with an `open` key; the patches ride in the same change. */
 export function disclosure<S extends DisclosureState>(
-  store: Store<S>,
+  get: Store<S>["get"],
+  set: Store<S>["set"],
   onOpen?: Partial<S>,
   onClose?: Partial<S>,
 ): DisclosureActions {
-  const open = () => store.set({ ...onOpen, open: true } as Partial<S>);
-  const close = () => store.set({ ...onClose, open: false } as Partial<S>);
-  return { open, close, toggle: () => (store.get().open ? close() : open()) };
+  const to = (open: boolean) => set({ ...(open ? onOpen : onClose), open } as Partial<S>);
+  return { open: () => to(true), close: () => to(false), toggle: () => to(!get().open) };
 }
 
 export function createDisclosure(open = false): Disclosure {
   const store = createStore<DisclosureState>({ open });
-  return { getState: store.get, subscribe: store.subscribe, ...disclosure(store) };
+  return { getState: store.get, subscribe: store.subscribe, ...disclosure(store.get, store.set) };
 }
