@@ -126,6 +126,13 @@ test.describe("consent", () => {
       const dialog = prefs(page);
       await expect(dialog).toBeVisible();
       expect(await dialog.evaluate((el) => el.matches(":modal"))).toBe(true);
+      // Centred, whatever the styled reset says about margins.
+      await expect
+        .poll(async () => {
+          const box = await dialog.boundingBox();
+          return box ? Math.abs(Math.round(box.x * 2 + box.width - viewport(page).width)) : -1;
+        })
+        .toBeLessThanOrEqual(2);
       await expect(dialog.getByText("Always on")).toBeVisible();
       const analytics = dialog.getByRole("switch", { name: "Analytics" });
       await expect(analytics).toHaveAttribute("aria-checked", "false");

@@ -145,9 +145,9 @@
     width: auto;
   }
 }
-/* Modal and preferences: centred over a dimmed page. */
-[data-widgo-cc]:is([data-placement="modal"]) [data-widgo-cc-banner],
-[data-widgo-cc] [data-widgo-cc-prefs] {
+/* Modal and preferences: centred over a dimmed page. Specific enough to beat the styled reset. */
+[data-widgo-cc][data-placement="modal"] [data-widgo-cc-banner],
+[data-widgo-cc][data-placement] [data-widgo-cc-prefs] {
   inset: 0;
   width: min(460px, 100vw - 32px);
   height: fit-content;
