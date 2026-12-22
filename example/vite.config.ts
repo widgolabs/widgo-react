@@ -68,6 +68,7 @@ export default defineConfig({
         feedback: resolve(import.meta.dirname, "feedback.html"),
         consent: resolve(import.meta.dirname, "consent.html"),
         changelog: resolve(import.meta.dirname, "changelog.html"),
+        checklist: resolve(import.meta.dirname, "checklist.html"),
       },
     },
   },
