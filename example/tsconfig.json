@@ -9,7 +9,8 @@
       "@widgo/react/adapters": ["../src/adapters/index.ts"],
       "@widgo/react/markdown": ["../src/markdown/index.tsx"],
       "@widgo/react/feedback": ["../src/feedback/index.tsx"],
-      "@widgo/react/consent": ["../src/consent/index.tsx"]
+      "@widgo/react/consent": ["../src/consent/index.tsx"],
+      "@widgo/react/changelog": ["../src/changelog/index.tsx"]
     }
   },
   "include": ["src", "vite.config.ts"]

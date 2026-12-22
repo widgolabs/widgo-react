@@ -55,6 +55,13 @@
     "gzip": true
   },
   {
+    "name": "changelog",
+    "path": "dist/changelog/index.js",
+    "limit": "4.75 KB",
+    "ignore": ["react", "react-dom"],
+    "gzip": true
+  },
+  {
     "name": "styles.css",
     "path": "dist/styles.css",
     "limit": "7.75 KB",
@@ -86,6 +93,13 @@
     "name": "consent.css",
     "path": "dist/consent.css",
     "limit": "3 KB",
+    "rolldown": false,
+    "gzip": true
+  },
+  {
+    "name": "changelog.css",
+    "path": "dist/changelog.css",
+    "limit": "4 KB",
     "rolldown": false,
     "gzip": true
   }

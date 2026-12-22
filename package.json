@@ -1,7 +1,7 @@
 {
   "name": "@widgo/react",
   "version": "0.2.0",
-  "description": "Tiny, backend-agnostic React widgets: chat, feedback and cookie consent.",
+  "description": "Tiny, backend-agnostic React widgets: chat, feedback, cookie consent and changelog.",
   "license": "MIT",
   "author": "Widgo",
   "homepage": "https://widgo.dev",
@@ -15,6 +15,7 @@
     "feedback",
     "cookie-consent",
     "gdpr",
+    "changelog",
     "widget",
     "chatbot",
     "ai",
@@ -58,11 +59,16 @@
       "types": "./dist/consent/index.d.ts",
       "default": "./dist/consent/index.js"
     },
+    "./changelog": {
+      "types": "./dist/changelog/index.d.ts",
+      "default": "./dist/changelog/index.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./motion.css": "./dist/motion.css",
     "./tools.css": "./dist/tools.css",
     "./feedback.css": "./dist/feedback.css",
-    "./consent.css": "./dist/consent.css"
+    "./consent.css": "./dist/consent.css",
+    "./changelog.css": "./dist/changelog.css"
   },
   "files": [
     "dist"
@@ -80,7 +86,7 @@
     "e2e": "pnpm build && playwright test",
     "e2e:docker": "bash scripts/e2e-docker.sh",
     "size": "size-limit",
-    "check:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints styles.css motion.css tools.css feedback.css consent.css",
+    "check:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints styles.css motion.css tools.css feedback.css consent.css changelog.css",
     "check": "pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm check:package && pnpm size",
     "changeset": "changeset",
     "release": "changeset publish",

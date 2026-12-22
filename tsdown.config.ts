@@ -8,6 +8,7 @@ const clientEntries = new Set([
   "gif/index",
   "feedback/index",
   "consent/index",
+  "changelog/index",
 ]);
 
 export default defineConfig({
@@ -20,6 +21,7 @@ export default defineConfig({
     "gif/index": "src/gif/index.tsx",
     "feedback/index": "src/feedback/index.tsx",
     "consent/index": "src/consent/index.tsx",
+    "changelog/index": "src/changelog/index.tsx",
   },
   format: "esm",
   platform: "neutral",
@@ -31,6 +33,7 @@ export default defineConfig({
     { from: "src/tools.css", to: "dist" },
     { from: "src/feedback.css", to: "dist" },
     { from: "src/consent.css", to: "dist" },
+    { from: "src/changelog.css", to: "dist" },
   ],
   outputOptions: {
     // The pieces every widget shares stay in one chunk, so a new widget importing only some of
