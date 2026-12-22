@@ -20,6 +20,14 @@ const checks = {
     /forced-colors:active/,
     /--widgo-accent/,
   ],
+  "dist/feedback.css": [
+    /light-dark\(/,
+    /color-mix\(/,
+    /:dir\(rtl\)/,
+    /--widgo-z:\s*2147483000\b/,
+    /prefers-reduced-motion:reduce/,
+    /forced-colors:active/,
+  ],
 };
 
 for (const [file, required] of Object.entries(checks)) {
