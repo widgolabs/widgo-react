@@ -1,5 +1,14 @@
 # @widgo/react
 
+## 0.3.0
+
+### Minor Changes
+
+- 59bf46d: Add a "What's new" changelog widget at `@widgo/react/changelog`, with its own `changelog.css`: pass your entries and get a launcher with an honest unread badge, a popover, drawer or modal in three layouts, and an optional one-time toast or spotlight for the newest update.
+- 3e3b36e: Add an onboarding checklist at `@widgo/react/checklist`, with its own `checklist.css`: pass your steps and whether each is done, and show them inline or behind a floating pill, drawer or modal, as a list, accordion or split view with a bar, ring or count. Progress always matches your `done` flags, optional steps don't count, and once dismissed it stays dismissed.
+- a9f8827: Add a cookie consent widget at `@widgo/react/consent`, with its own `consent.css`: a small consent store plus a banner in bar, card or modal form, preferences in three layouts and an optional reopen button. Reject is always as easy as accept, and visitors who already chose never see the banner flash.
+- a481a85: Add a feedback widget at `@widgo/react/feedback`, with its own `feedback.css`: one component with six placements, five rating scales, an optional comment or tag follow-up and a choice of press animations. The chat's launcher and dialog handling now live in a shared layer both widgets use, with no change to the chat.
+
 ## 0.2.0
 
 ### Minor Changes
