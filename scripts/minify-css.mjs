@@ -20,6 +20,14 @@ const checks = {
     /forced-colors:active/,
     /--widgo-accent/,
   ],
+  "dist/consent.css": [
+    /light-dark\(/,
+    /color-mix\(/,
+    /:dir\(rtl\)/,
+    /--widgo-z:\s*2147483000\b/,
+    /prefers-reduced-motion:reduce/,
+    /forced-colors:active/,
+  ],
   "dist/feedback.css": [
     /light-dark\(/,
     /color-mix\(/,

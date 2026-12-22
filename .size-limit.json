@@ -48,6 +48,13 @@
     "gzip": true
   },
   {
+    "name": "consent",
+    "path": "dist/consent/index.js",
+    "limit": "3.75 KB",
+    "ignore": ["react", "react-dom"],
+    "gzip": true
+  },
+  {
     "name": "styles.css",
     "path": "dist/styles.css",
     "limit": "7.75 KB",
@@ -72,6 +79,13 @@
     "name": "feedback.css",
     "path": "dist/feedback.css",
     "limit": "3.75 KB",
+    "rolldown": false,
+    "gzip": true
+  },
+  {
+    "name": "consent.css",
+    "path": "dist/consent.css",
+    "limit": "3 KB",
     "rolldown": false,
     "gzip": true
   }
