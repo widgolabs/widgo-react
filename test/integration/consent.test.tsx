@@ -208,6 +208,14 @@ describe("CookieConsent banner", () => {
 });
 
 describe("CookieConsent modal", () => {
+  it("puts focus on the dialog itself, not on the first link inside", () => {
+    const { banner } = mount({
+      placement: "modal",
+      children: <a href="/cookies">Cookie policy</a>,
+    });
+    expect(document.activeElement).toBe(banner());
+  });
+
   it("is a modal dialog that Escape, cancel and a stray close can't dismiss", () => {
     const { banner, consent } = mount({ placement: "modal" });
     const dialog = banner() as HTMLDialogElement;

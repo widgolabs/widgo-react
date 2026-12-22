@@ -27,7 +27,12 @@ function usePresence(visible: boolean, ref: RefObject<HTMLElement | null>, dialo
     const el = ref.current as HTMLDialogElement | null;
     if (!el) return;
     if (visible) {
-      if (dialog && !el.hasAttribute("open")) showDialog(el, true);
+      if (dialog && !el.hasAttribute("open")) {
+        showDialog(el, true);
+        // The browser would focus the first link (often the host's policy link); a banner that
+        // opts in with tabindex -1 takes focus itself, so its message is read first.
+        if (el.getAttribute("tabindex") === "-1") el.focus();
+      }
       return;
     }
     if (dialog) closeDialog(el);
@@ -192,6 +197,7 @@ export function CookieConsent(props: CookieConsentProps): React.JSX.Element | nu
           <dialog
             ref={setRef(bannerRef)}
             aria-labelledby={state.open ? prefsId : titleId}
+            tabIndex={-1}
             data-widgo-cc-banner=""
             data-state={bannerWanted ? "open" : "closed"}
             onKeyDown={(e) => {

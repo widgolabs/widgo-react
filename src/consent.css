@@ -554,3 +554,8 @@
     outline-offset: 2px;
   }
 }
+
+/* The modal banner takes focus itself when it opens; a ring around the whole card adds nothing. */
+[data-widgo-cc] dialog[data-widgo-cc-banner]:focus {
+  outline: none;
+}
