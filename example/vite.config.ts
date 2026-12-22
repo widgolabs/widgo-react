@@ -50,6 +50,7 @@ export default defineConfig({
         main: resolve(import.meta.dirname, "index.html"),
         hostile: resolve(import.meta.dirname, "hostile.html"),
         feedback: resolve(import.meta.dirname, "feedback.html"),
+        consent: resolve(import.meta.dirname, "consent.html"),
       },
     },
   },
