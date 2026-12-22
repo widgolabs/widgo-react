@@ -1,7 +1,7 @@
 # @widgo/react
 
 Tiny, backend-agnostic React widgets: a chat, a feedback widget, a cookie consent
-banner and a changelog. One import per
+banner, a changelog and an onboarding checklist. One import per
 widget, shared tokens and conventions, zero runtime dependencies.
 
 ```sh
@@ -549,6 +549,99 @@ use `position="start"`, `launcher="tab"` or your own button.
 `changelog.css` stands alone with the same tokens as the chat; add
 `[data-widgo-cl]` to your theming rule to recolour it too.
 
+## Checklist
+
+An onboarding checklist ("Get started: 2 of 5 done") over steps your app
+already knows how to complete. Its own entry, so chat, feedback, consent and
+changelog users never load it. You pass the steps and whether each is done;
+the widget never stores or guesses progress:
+
+```tsx
+import { Checklist, type ChecklistStep } from "@widgo/react/checklist";
+import "@widgo/react/checklist.css";
+
+const steps: ChecklistStep[] = [
+  { id: "logo", title: "Add your logo", description: "Shown on every invoice.", done: true },
+  {
+    id: "client",
+    title: "Add your first client",
+    action: { label: "Add client", href: "/clients/new" },
+    done: false,
+  },
+  { id: "team", title: "Invite your team", optional: true, done: false },
+];
+
+<Checklist steps={steps} placement="floating" />;
+```
+
+The count and the bar always match the `done` flags you pass, and
+`optional` steps never count. When every counted step is done the heading
+says "You're all set" and `onComplete` fires, once per visitor (it is
+remembered under `storageKey`). Nothing hides by itself; the floating
+placements never open by themselves either.
+
+"Dismiss" hides the checklist for good: it is remembered in `localStorage`
+under `storageKey` (`"widgo-checklist"`), so it stays hidden on later
+visits, and `onDismiss` fires. `storageKey={null}` forgets it when the
+component unmounts; `dismissible={false}` removes the control. Nothing
+renders on the server, so a dismissed checklist never flashes in.
+
+| Prop        | Values                                           | Default  |
+| ----------- | ------------------------------------------------ | -------- |
+| `placement` | `inline`, `floating` (a pill), `drawer`, `modal` | `inline` |
+| `layout`    | `list`, `accordion`, `split`                     | `list`   |
+| `progress`  | `bar`, `ring`, `count`                           | `bar`    |
+| `done`      | `check`, `strike`                                | `check`  |
+| `position`  | `end`, `start`                                   | `end`    |
+| `surface`   | `solid`, `glow`, `frosted`                       | `solid`  |
+| `theme`     | `light`, `dark`                                  | the OS   |
+
+`title`, `description` and `labels` change the copy, and `open`,
+`defaultOpen` and `onOpenChange` control the floating, drawer and modal
+panels. `split` shows the titles beside the selected step in a panel at
+least 480px wide and falls back to the accordion in narrower ones.
+
+**Wire `done` to your app state** and the checklist follows along. Actions
+are buttons (`onClick`) or links (`href`); route them however your app
+navigates:
+
+```tsx
+import { Checklist } from "@widgo/react/checklist";
+import { useRouter } from "next/navigation";
+
+function Onboarding({ account }: { account: Account }) {
+  const router = useRouter();
+  return (
+    <Checklist
+      title="Set up your workspace"
+      layout="accordion"
+      steps={[
+        { id: "logo", title: "Add your logo", done: Boolean(account.logoUrl) },
+        {
+          id: "client",
+          title: "Add your first client",
+          action: { label: "Add client", onClick: () => router.push("/clients/new") },
+          done: account.clientCount > 0,
+        },
+        {
+          id: "bank",
+          title: "Connect a bank account",
+          action: { label: "Connect", href: "/settings/bank" },
+          done: account.bankConnected,
+        },
+      ]}
+      onComplete={() => track("onboarding_done")}
+      onStepAction={(step) => track("onboarding_step", { step: step.id })}
+    />
+  );
+}
+```
+
+Like the other widgets, the floating pill defaults to the chat's corner;
+next to a chat use `position="start"` or `inline`. `checklist.css` stands
+alone with the same tokens as the chat; add `[data-widgo-ck]` to your
+theming rule to recolour it too.
+
 ## Compose your own
 
 `ChatWidget` is built from `Chat.*` parts. Use them for a different layout:
@@ -892,12 +985,14 @@ Gzipped, measured by `pnpm size`:
 | `@widgo/react/feedback`      | 4.63 KB  | 4.75 KB  |
 | `@widgo/react/consent`       | 3.64 KB  | 3.75 KB  |
 | `@widgo/react/changelog`     | 4.73 KB  | 4.75 KB  |
+| `@widgo/react/checklist`     | 4.08 KB  | 4.25 KB  |
 | `@widgo/react/styles.css`    | 7.67 KB  | 7.75 KB  |
 | `@widgo/react/motion.css`    | 758 B    | 1.5 KB   |
 | `@widgo/react/tools.css`     | 2.1 KB   | 2.5 KB   |
 | `@widgo/react/feedback.css`  | 3.52 KB  | 3.75 KB  |
 | `@widgo/react/consent.css`   | 2.82 KB  | 3 KB     |
 | `@widgo/react/changelog.css` | 3.84 KB  | 4 KB     |
+| `@widgo/react/checklist.css` | 3.65 KB  | 3.75 KB  |
 
 No runtime dependencies. `react` and `react-dom` are peers.
 

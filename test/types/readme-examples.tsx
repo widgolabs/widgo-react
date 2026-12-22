@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { fetchSSE } from "../../src/adapters";
 import { Changelog, type ChangelogEntry, useChangelog } from "../../src/changelog";
+import { Checklist, type ChecklistStep } from "../../src/checklist";
 import {
   type Consent,
   ConsentGate,
@@ -333,3 +334,51 @@ export const fromMarkdown: ChangelogEntry[] = posts.map((post) => ({
   title: post.title,
   body: <Markdown text={post.markdown} />,
 }));
+
+// Checklist
+const onboarding: ChecklistStep[] = [
+  { id: "logo", title: "Add your logo", description: "Shown on every invoice.", done: true },
+  {
+    id: "client",
+    title: "Add your first client",
+    action: { label: "Add client", href: "/clients/new" },
+    done: false,
+  },
+  { id: "team", title: "Invite your team", optional: true, done: false },
+];
+
+export function ChecklistQuickStart(): React.JSX.Element {
+  return <Checklist steps={onboarding} placement="floating" />;
+}
+
+// The README imports these from the host app and its router.
+type Account = { logoUrl?: string; clientCount: number; bankConnected: boolean };
+declare function useRouter(): { push(href: string): void };
+declare function track(event: string, data?: Record<string, string>): void;
+
+export function Onboarding({ account }: { account: Account }): React.JSX.Element {
+  const router = useRouter();
+  return (
+    <Checklist
+      title="Set up your workspace"
+      layout="accordion"
+      steps={[
+        { id: "logo", title: "Add your logo", done: Boolean(account.logoUrl) },
+        {
+          id: "client",
+          title: "Add your first client",
+          action: { label: "Add client", onClick: () => router.push("/clients/new") },
+          done: account.clientCount > 0,
+        },
+        {
+          id: "bank",
+          title: "Connect a bank account",
+          action: { label: "Connect", href: "/settings/bank" },
+          done: account.bankConnected,
+        },
+      ]}
+      onComplete={() => track("onboarding_done")}
+      onStepAction={(step) => track("onboarding_step", { step: step.id })}
+    />
+  );
+}
