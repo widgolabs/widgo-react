@@ -1,0 +1,686 @@
+/* @widgo/react/feedback. The chat's conventions: unlayered attribute selectors, px rather than
+   rem, visual rules under [data-styled="true"]. Standalone: it declares the chat's tokens with
+   the chat's defaults, so it needs no other stylesheet and agrees with styles.css beside it. */
+
+/* Defaults at zero specificity, so a host class on the root overrides them in any load order. */
+:where([data-widgo-fb]) {
+  color-scheme: light dark;
+  /* Near-black: the brand greens fall short of 4.5:1 under white text. */
+  --widgo-accent: light-dark(#18181b, #f4f4f5);
+  /* Extra token: text and icons on the accent. Set it together with --widgo-accent. */
+  --widgo-accent-fg: light-dark(#fff, #18181b);
+  --widgo-bg: light-dark(#fff, #18181b);
+  --widgo-fg: light-dark(#18181b, #f4f4f5);
+  /* 4.5:1 on both the panel and the surface layer. */
+  --widgo-muted: light-dark(#63636b, #a1a1aa);
+  --widgo-border: light-dark(#e4e4e7, #2f2f35);
+  /* The tinted layer: assistant bubbles, the composer field and the header. */
+  --widgo-surface: light-dark(#f4f4f5, #26262b);
+  /* The launcher sits on the host page, not the panel: in dark it stays a dark disc with a
+     hairline, so it never vanishes into a light page the way a near-white accent would. */
+  --widgo-launcher: light-dark(var(--widgo-accent), #27272a);
+  --widgo-launcher-fg: light-dark(var(--widgo-accent-fg), #fafafa);
+  /* Floating surfaces: a crisp hairline, then balanced diffuse layers. */
+  --widgo-shadow:
+    0 0 0 1px light-dark(#00000012, #ffffff1a), 0 1px 2px #0000000a, 0 6px 16px -4px #00000014,
+    0 20px 40px -12px #00000029, 0 40px 80px -32px #00000029;
+  --widgo-radius: 20px;
+  --widgo-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --widgo-width: 380px;
+  --widgo-height: min(640px, 100dvh - 32px);
+  --widgo-offset: 20px;
+  --widgo-z: 2147483000;
+  --widgo-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --widgo-composer-max: 160px;
+  /* The aura behind the composer in the glow surface. */
+  --widgo-glow: light-dark(#7aa7ff, #4f7cff);
+  /* The same value as the chat's, so the two stylesheets agree when both are loaded. */
+  --widgo-panel-bg: light-dark(
+    var(--widgo-panel-bg-light, var(--widgo-bg)),
+    var(--widgo-panel-bg-dark, var(--widgo-bg))
+  );
+  /* Feedback only: the width of its cards and popover, and the error line's colour. */
+  --widgo-fb-width: 360px;
+  --widgo-danger: light-dark(#b42318, #f97066);
+}
+[data-widgo-fb][data-theme="light"] {
+  color-scheme: light;
+}
+[data-widgo-fb][data-theme="dark"] {
+  color-scheme: dark;
+}
+/* The drawer slides toward its own edge: the sign flips for start and for RTL. */
+[data-widgo-fb][data-position="start"],
+[data-widgo-fb]:dir(rtl) {
+  --widgo-origin-x: 0%;
+  --widgo-fb-x: -1;
+}
+[data-widgo-fb][data-position="start"]:dir(rtl) {
+  --widgo-origin-x: 100%;
+  --widgo-fb-x: 1;
+}
+
+/* ---- Layout and motion (always) ---- */
+
+[data-widgo-fb],
+[data-widgo-fb] :is([data-widgo-launcher], [data-widgo-fb-panel], [data-widgo-fb-body] *) {
+  box-sizing: border-box;
+}
+
+/* The launcher matches the chat's, so the two widgets sit in the same family of corners. */
+[data-widgo-fb] [data-widgo-launcher] {
+  position: fixed;
+  inset: auto;
+  inset-inline-end: var(--widgo-offset);
+  bottom: var(--widgo-offset);
+  z-index: var(--widgo-z);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-widgo-fb] [data-widgo-launcher]:active {
+  transform: scale(0.97);
+}
+[data-widgo-fb] [data-widgo-launcher] > [data-widgo-icon] {
+  grid-area: 1 / 1;
+  transition:
+    opacity 200ms ease-out,
+    transform 300ms var(--widgo-ease),
+    filter 200ms ease-out;
+}
+[data-widgo-fb][data-state="open"] [data-widgo-icon="open"] {
+  opacity: 0;
+  filter: blur(2px);
+  transform: rotate(-45deg) scale(0.9);
+}
+[data-widgo-fb]:not([data-state="open"]) [data-widgo-icon="close"] {
+  opacity: 0;
+  filter: blur(2px);
+  transform: rotate(45deg) scale(0.9);
+}
+/* The tab: vertical text on the edge, mid-viewport. Beats the chat's launcher rules if both load. */
+[data-widgo-fb][data-placement="tab"] [data-widgo-launcher] {
+  top: 50%;
+  bottom: auto;
+  inset-inline: auto 0;
+  width: auto;
+  height: auto;
+  padding: 14px 9px;
+  translate: 0 -50%;
+  writing-mode: vertical-rl;
+}
+[data-widgo-fb][data-placement="tab"][data-position="start"] [data-widgo-launcher] {
+  inset-inline: 0 auto;
+  rotate: 180deg;
+}
+
+/* A <dialog>, so its UA margin, max sizes, border, padding and inset are neutralised. */
+[data-widgo-fb] [data-widgo-fb-panel] {
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  overflow: auto;
+}
+[data-widgo-fb] dialog[data-widgo-fb-panel] {
+  position: fixed;
+  z-index: var(--widgo-z);
+  display: block;
+  background: transparent;
+  transition:
+    opacity 300ms var(--widgo-ease),
+    transform 300ms var(--widgo-ease),
+    filter 300ms var(--widgo-ease),
+    visibility 0s;
+}
+[data-widgo-fb] dialog[data-widgo-fb-panel]::backdrop {
+  background: transparent;
+}
+/* Closed and closing: unseen but laid out, so a half-written comment survives. */
+[data-widgo-fb] dialog[data-widgo-fb-panel]:is(:not([open]), [data-state="closed"]) {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+  filter: blur(4px);
+}
+[data-widgo-fb] dialog[data-widgo-fb-panel][data-state="closed"] {
+  transition:
+    opacity 200ms var(--widgo-ease),
+    transform 200ms var(--widgo-ease),
+    filter 200ms var(--widgo-ease),
+    visibility 0s 200ms;
+}
+
+/* Popover: the chat panel's corner, above the launcher, as tall as its content. */
+[data-widgo-fb]:is([data-placement="popover"], [data-placement="tab"]) [data-widgo-fb-panel] {
+  inset: auto;
+  inset-inline-end: var(--widgo-offset);
+  bottom: calc(var(--widgo-offset) + 68px);
+  width: min(var(--widgo-fb-width), 100vw - var(--widgo-offset) * 2);
+  max-height: calc(100dvh - var(--widgo-offset) * 2 - 68px);
+  transform-origin: var(--widgo-origin-x, 100%) 100%;
+}
+[data-widgo-fb][data-placement="popover"][data-position="start"]
+  :is([data-widgo-launcher], [data-widgo-fb-panel]) {
+  inset-inline: var(--widgo-offset) auto;
+}
+/* Tab: beside the tab, centred on it. */
+[data-widgo-fb][data-placement="tab"] [data-widgo-fb-panel] {
+  top: 50%;
+  bottom: auto;
+  inset-inline-end: 48px;
+  max-height: calc(100dvh - var(--widgo-offset) * 2);
+  translate: 0 -50%;
+  transform-origin: var(--widgo-origin-x, 100%) 50%;
+}
+[data-widgo-fb][data-placement="tab"][data-position="start"] [data-widgo-fb-panel] {
+  inset-inline: 48px auto;
+}
+
+/* Modal: centred, over a dimmed page. */
+[data-widgo-fb][data-placement="modal"] [data-widgo-fb-panel] {
+  inset: 0;
+  width: min(420px, 100vw - 32px);
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+}
+
+/* Drawer: full height on its side, sliding in from that edge. */
+[data-widgo-fb][data-placement="drawer"] [data-widgo-fb-panel] {
+  inset: 0 0 0 auto;
+  inset-inline: auto 0;
+  width: min(400px, 100vw);
+  height: 100dvh;
+}
+[data-widgo-fb][data-placement="drawer"][data-position="start"] [data-widgo-fb-panel] {
+  inset-inline: 0 auto;
+}
+[data-widgo-fb][data-placement="drawer"]
+  dialog[data-widgo-fb-panel]:is(:not([open]), [data-state="closed"]) {
+  opacity: 1;
+  filter: none;
+  transform: translateX(calc(100% * var(--widgo-fb-x, 1)));
+}
+
+/* Banner: a bar on the bottom edge; the follow-up grows it upward. */
+[data-widgo-fb][data-placement="banner"] [data-widgo-fb-panel] {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: var(--widgo-z);
+  max-height: 100dvh;
+  animation: widgo-fb-rise 300ms var(--widgo-ease);
+}
+[data-widgo-fb] [data-widgo-fb-panel][hidden] {
+  display: none;
+}
+@keyframes widgo-fb-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* Small screens: the popover and tab panel become the chat's bottom sheet. */
+[data-widgo-fb][data-fullscreen][data-position] [data-widgo-fb-panel] {
+  inset: auto 0 0;
+  width: 100%;
+  max-height: 85dvh;
+  translate: none;
+  transform-origin: 50% 100%;
+}
+[data-widgo-fb][data-fullscreen]
+  dialog[data-widgo-fb-panel]:is(:not([open]), [data-state="closed"]) {
+  opacity: 1;
+  filter: none;
+  transform: translateY(100%);
+}
+[data-widgo-fb][data-fullscreen][data-state="open"] [data-widgo-launcher] {
+  visibility: hidden;
+}
+[data-widgo-fb] [data-widgo-sheet-handle] {
+  display: block;
+  position: absolute;
+  top: 8px;
+  inset-inline: 0;
+  width: 36px;
+  height: 4px;
+  margin: 0 auto;
+}
+
+/* The banner's title names the region for screen readers only: the bar is short. */
+[data-widgo-fb] [data-widgo-sr],
+[data-widgo-fb][data-placement="banner"] [data-widgo-fb-title] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+[data-widgo-fb] :is([data-widgo-fb-header], [data-widgo-fb-scale], [data-widgo-fb-ends]) {
+  display: flex;
+  align-items: center;
+}
+[data-widgo-fb] [data-widgo-fb-header] {
+  justify-content: space-between;
+}
+[data-widgo-fb] [data-widgo-fb-form] {
+  display: grid;
+}
+[data-widgo-fb] [data-widgo-fb-ends] {
+  justify-content: space-between;
+}
+[data-widgo-fb] [data-widgo-fb-tags] {
+  display: flex;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+[data-widgo-fb] :is([data-widgo-fb-point], [data-widgo-fb-tag], [data-widgo-fb-send]) {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-widgo-fb] [data-widgo-fb-send]:disabled {
+  cursor: default;
+}
+[data-widgo-fb] [data-widgo-fb-comment] {
+  width: 100%;
+  resize: vertical;
+}
+
+/* ---- Visual (styled only) ---- */
+
+/* Explicit values, not `all: unset`, so host rules like `button{padding:20px}` lose on specificity. */
+[data-styled="true"]
+  :is(
+    [data-widgo-launcher],
+    [data-widgo-fb-panel],
+    [data-widgo-fb-header],
+    [data-widgo-fb-title],
+    [data-widgo-fb-close],
+    [data-widgo-fb-question],
+    [data-widgo-fb-point],
+    [data-widgo-fb-tags],
+    [data-widgo-fb-tag],
+    [data-widgo-fb-comment],
+    [data-widgo-fb-error],
+    [data-widgo-fb-send],
+    [data-widgo-fb-thanks],
+    [data-widgo-fb-thanks] p
+  ) {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: start;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  min-width: 0;
+}
+[data-widgo-fb][data-styled="true"] {
+  font: 400 14px / 21px var(--widgo-font);
+  color: var(--widgo-fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+[data-styled="true"] [data-widgo-launcher] {
+  border-radius: 50%;
+  color: var(--widgo-launcher-fg);
+  background: var(--widgo-launcher);
+  box-shadow:
+    0 0 0 1px light-dark(#00000014, #ffffff24),
+    inset 0 1px 0 #ffffff24,
+    0 1px 2px #0000002e,
+    0 8px 24px -6px #0000004d;
+}
+[data-styled="true"] [data-widgo-launcher] > svg {
+  width: 24px;
+  height: 24px;
+}
+[data-widgo-fb][data-styled="true"][data-placement="tab"] [data-widgo-launcher] {
+  padding: 14px 9px;
+  border-radius: 10px 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+/* Physical corners: vertical text turns the logical ones. A start tab is turned 180deg. */
+[data-widgo-fb][data-styled="true"][data-placement="tab"]:dir(rtl) [data-widgo-launcher] {
+  border-radius: 0 10px 10px 0;
+}
+
+[data-styled="true"] [data-widgo-fb-panel] {
+  border-radius: var(--widgo-radius);
+  background: var(--widgo-panel-bg);
+  box-shadow: var(--widgo-shadow);
+}
+[data-widgo-fb][data-styled="true"][data-placement="inline"] [data-widgo-fb-panel] {
+  max-width: var(--widgo-fb-width);
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px var(--widgo-border);
+}
+[data-widgo-fb][data-styled="true"][data-placement="drawer"] [data-widgo-fb-panel] {
+  border-radius: 0;
+}
+[data-widgo-fb][data-styled="true"][data-placement="banner"] [data-widgo-fb-panel] {
+  padding-bottom: env(safe-area-inset-bottom);
+  border-radius: 16px 16px 0 0;
+}
+[data-widgo-fb][data-styled="true"][data-fullscreen] [data-widgo-fb-panel] {
+  padding-bottom: env(safe-area-inset-bottom);
+  border-radius: 20px 20px 0 0;
+}
+[data-widgo-fb][data-styled="true"]:is(
+    [data-placement="modal"],
+    [data-placement="drawer"],
+    [data-fullscreen]
+  )
+  [data-widgo-fb-panel]::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+[data-styled="true"] [data-widgo-sheet-handle] {
+  border-radius: 999px;
+  background: var(--widgo-border);
+}
+
+[data-styled="true"] [data-widgo-fb-header] {
+  gap: 10px;
+  padding: 14px 12px 0 18px;
+}
+[data-widgo-fb][data-styled="true"][data-fullscreen] [data-widgo-fb-header] {
+  padding-top: 22px;
+}
+[data-styled="true"] [data-widgo-fb-title] {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+[data-styled="true"] [data-widgo-fb-close] {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--widgo-muted);
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+[data-widgo-fb][data-styled="true"][data-placement="banner"] [data-widgo-fb-close] {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+}
+
+[data-styled="true"] [data-widgo-fb-body] {
+  padding: 10px 18px 18px;
+}
+[data-widgo-fb][data-styled="true"][data-placement="banner"] [data-widgo-fb-body] {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 14px 56px 14px 18px;
+}
+[data-styled="true"] [data-widgo-fb-form] {
+  gap: 12px;
+}
+[data-styled="true"] [data-widgo-fb-question] {
+  font-weight: 500;
+}
+
+[data-styled="true"] [data-widgo-fb-scale] {
+  gap: 6px;
+}
+[data-styled="true"] [data-widgo-fb-point] {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--widgo-muted);
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-styled="true"] [data-widgo-fb-point]:active {
+  transform: scale(0.92);
+}
+[data-styled="true"] [data-widgo-fb-point][aria-checked="true"] {
+  color: var(--widgo-accent);
+  background: color-mix(in srgb, var(--widgo-accent) 10%, transparent);
+}
+[data-styled="true"] [data-widgo-fb-point][aria-checked="true"] > svg {
+  stroke-width: 2.25;
+}
+/* Stars fill up to the pick rather than marking one. */
+[data-styled="true"] [data-widgo-fb-scale="stars"] [data-widgo-fb-point] {
+  width: 40px;
+  background: none;
+}
+[data-styled="true"] [data-widgo-fb-point][data-filled] {
+  color: var(--widgo-accent);
+}
+[data-styled="true"] [data-widgo-fb-point][data-filled] > svg {
+  fill: currentColor;
+}
+/* Numbers share the width as equal keys. */
+[data-styled="true"] :is([data-widgo-fb-scale="numbers"], [data-widgo-fb-scale="nps"]) {
+  gap: 4px;
+}
+[data-styled="true"]
+  :is([data-widgo-fb-scale="numbers"], [data-widgo-fb-scale="nps"])
+  [data-widgo-fb-point] {
+  flex: 1;
+  width: auto;
+  height: 36px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--widgo-fg);
+  box-shadow: inset 0 0 0 1px var(--widgo-border);
+}
+[data-styled="true"]
+  :is([data-widgo-fb-scale="numbers"], [data-widgo-fb-scale="nps"])
+  [data-widgo-fb-point][aria-checked="true"] {
+  color: var(--widgo-accent-fg);
+  background: var(--widgo-accent);
+  box-shadow: none;
+}
+[data-styled="true"] [data-widgo-fb-ends] {
+  margin-top: -6px;
+  font-size: 12px;
+  color: var(--widgo-muted);
+}
+
+[data-styled="true"] [data-widgo-fb-tags] {
+  gap: 6px;
+}
+[data-styled="true"] [data-widgo-fb-tag] {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 18px;
+  box-shadow: inset 0 0 0 1px var(--widgo-border);
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+[data-styled="true"] [data-widgo-fb-tag][aria-pressed="true"] {
+  color: var(--widgo-accent-fg);
+  background: var(--widgo-accent);
+  box-shadow: none;
+}
+
+[data-styled="true"] [data-widgo-fb-comment] {
+  min-height: 76px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--widgo-surface);
+}
+[data-styled="true"] [data-widgo-fb-comment]::placeholder {
+  color: var(--widgo-muted);
+  opacity: 1;
+}
+/* The composer's calm ring: an accent-tinted edge and a faint halo; the outline stays,
+   transparent, for forced-colors mode to paint. */
+[data-styled="true"] [data-widgo-fb-comment]:focus-visible {
+  outline: 2px solid transparent;
+  background: color-mix(in srgb, var(--widgo-surface) 55%, var(--widgo-bg));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--widgo-accent) 45%, var(--widgo-border)),
+    0 0 0 4px color-mix(in srgb, var(--widgo-accent) 12%, transparent);
+}
+
+[data-styled="true"] [data-widgo-fb-error] {
+  font-size: 13px;
+  color: var(--widgo-danger);
+}
+[data-styled="true"] [data-widgo-fb-send] {
+  justify-self: end;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--widgo-accent-fg);
+  background: var(--widgo-accent);
+  transition:
+    opacity 150ms ease,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-styled="true"] [data-widgo-fb-send]:active:not(:disabled) {
+  transform: scale(0.97);
+}
+[data-styled="true"] [data-widgo-fb-send]:disabled {
+  opacity: 0.4;
+}
+[data-styled="true"] [data-widgo-fb-thanks] {
+  padding: 8px 0 4px;
+  font-weight: 500;
+}
+[data-styled="true"] [data-widgo-fb-thanks]:focus {
+  outline: none;
+}
+
+/* Glow: the chat's aura, as a soft ring around the card. */
+[data-styled="true"][data-surface="glow"] [data-widgo-fb-panel] {
+  box-shadow:
+    var(--widgo-shadow),
+    0 0 48px -12px color-mix(in srgb, var(--widgo-glow) 60%, transparent);
+}
+/* Frosted: translucent over a blurred host page, with a glassy hairline. */
+[data-styled="true"][data-surface="frosted"] [data-widgo-fb-panel] {
+  background: color-mix(in srgb, var(--widgo-panel-bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow:
+    var(--widgo-shadow),
+    inset 0 0 0 1px color-mix(in srgb, var(--widgo-fg) 9%, transparent);
+}
+[data-styled="true"][data-surface="frosted"] [data-widgo-fb-comment] {
+  background: color-mix(in srgb, var(--widgo-surface) 80%, transparent);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  [data-styled="true"][data-surface="frosted"] [data-widgo-fb-panel] {
+    background: var(--widgo-panel-bg);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-styled="true"] [data-widgo-launcher]:hover {
+    transform: scale(1.04);
+  }
+  [data-styled="true"] :is([data-widgo-fb-close], [data-widgo-fb-point]):hover {
+    color: var(--widgo-fg);
+    background: color-mix(in srgb, var(--widgo-fg) 7%, transparent);
+  }
+  [data-styled="true"] [data-widgo-fb-point][aria-checked="true"]:hover {
+    color: var(--widgo-accent);
+  }
+  [data-styled="true"] [data-widgo-fb-tag]:not([aria-pressed="true"]):hover {
+    background: color-mix(in srgb, var(--widgo-fg) 7%, transparent);
+  }
+}
+
+[data-widgo-fb][data-styled="true"] :focus-visible {
+  outline: 2px solid var(--widgo-accent);
+  outline-offset: 2px;
+}
+
+/* ---- Media ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  /* Only opacity moves. !important so state rules of any specificity can't reintroduce motion. */
+  [data-widgo-fb]
+    :is(
+      [data-widgo-launcher],
+      [data-widgo-icon],
+      [data-widgo-fb-panel],
+      [data-widgo-fb-point],
+      [data-widgo-fb-send]
+    ) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    transform: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    filter: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    animation: none !important;
+  }
+  /* The sheet and drawer can't slide, so a closed one fades out instead. */
+  [data-widgo-fb] dialog[data-widgo-fb-panel]:is(:not([open]), [data-state="closed"]) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the slide rules */
+    opacity: 0 !important;
+  }
+}
+
+@media print {
+  [data-widgo-fb] {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-widgo-fb]
+    :is(
+      [data-widgo-launcher],
+      [data-widgo-fb-panel],
+      [data-widgo-fb-close],
+      [data-widgo-fb-point],
+      [data-widgo-fb-tag],
+      [data-widgo-fb-comment],
+      [data-widgo-fb-send]
+    ) {
+    border: 1px solid CanvasText;
+  }
+  [data-widgo-fb] :is([aria-checked="true"], [aria-pressed="true"]) {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+  }
+  [data-widgo-fb] :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
