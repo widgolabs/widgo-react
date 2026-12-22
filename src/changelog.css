@@ -319,10 +319,11 @@
 [data-widgo-cl] [data-widgo-cl-footer] {
   flex: none;
 }
-/* Compact: a thumbnail beside the text, and the title's link covering the row. */
+/* Compact: a thumbnail column (kept empty without an image, so the text lines up), and the
+   title's link covering the row. */
 [data-widgo-cl][data-layout="compact"] [data-widgo-cl-entry] {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: 48px 1fr;
   align-content: start;
 }
 [data-widgo-cl][data-layout="compact"] [data-widgo-cl-entry] > :not([data-widgo-cl-image]) {
@@ -347,8 +348,14 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
+/* A list or paragraphs in the body read as one run of text in the excerpt. */
 [data-widgo-cl][data-layout="compact"] [data-widgo-cl-body] * {
   display: inline;
+  margin: 0;
+  padding: 0;
+}
+[data-widgo-cl][data-layout="compact"] [data-widgo-cl-body] li:not(:last-child)::after {
+  content: ", ";
 }
 
 /* Toast: the chat's message popup, above the round launcher. */
@@ -640,11 +647,14 @@
 }
 
 /* Cards: each entry boxed, its image bleeding to the card's edges on top. */
+/* A column, not a grid: grid rows in the height-capped list would squeeze the clipped cards. */
 [data-styled="true"][data-layout="cards"] [data-widgo-cl-list] {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
 }
 [data-styled="true"][data-layout="cards"] [data-widgo-cl-entry] {
+  flex: none;
   padding: 14px 16px 16px;
   overflow: hidden;
   border-radius: 16px;
