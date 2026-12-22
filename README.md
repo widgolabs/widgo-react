@@ -1,7 +1,7 @@
 # @widgo/react
 
-Tiny, backend-agnostic React widgets: a chat, a feedback widget and a cookie consent
-banner. One import per
+Tiny, backend-agnostic React widgets: a chat, a feedback widget, a cookie consent
+banner and a changelog. One import per
 widget, shared tokens and conventions, zero runtime dependencies.
 
 ```sh
@@ -450,6 +450,105 @@ recolours every widget (see [Theming](#theming)):
 }
 ```
 
+## Changelog
+
+A "What's new" launcher with an unread badge that opens your list of
+updates. Its own entry, so chat, feedback and consent users never load it.
+You pass the entries; there is no hosted feed:
+
+```tsx
+import { Changelog, type ChangelogEntry } from "@widgo/react/changelog";
+import "@widgo/react/changelog.css";
+
+const entries: ChangelogEntry[] = [
+  {
+    id: "2026-12-20-dark-mode",
+    date: "2026-12-20",
+    title: "Dark mode",
+    body: <p>Every screen now follows your system theme.</p>,
+    tag: "New",
+    image: { src: "/updates/dark.png", alt: "The dashboard in dark mode" },
+    href: "/changelog/dark-mode",
+  },
+];
+
+<Changelog entries={entries} moreHref="/changelog" />;
+```
+
+The badge only counts what this visitor hasn't seen. Opening the panel
+marks everything in it as seen, and the badge stays clear after a reload.
+A first-time visitor sees only the last 30 days as new (`unreadDays`), not
+your whole history. What was seen is kept in `localStorage` under
+`storageKey` (`"widgo-changelog"`); `storageKey={null}` keeps it for the page
+only. `onSeen` gets the ids each open marked seen.
+
+Nothing opens by itself unless you set `announce`. `toast` shows the newest
+unread entry as a small card beside the launcher, and `spotlight` as a modal
+with its image. Either shows once per entry, ever, and never without
+storage.
+
+| Prop         | Values                                              | Default    |
+| ------------ | --------------------------------------------------- | ---------- |
+| `placement`  | `popover`, `drawer`, `modal`                        | `popover`  |
+| `layout`     | `timeline`, `cards`, `compact`                      | `timeline` |
+| `launcher`   | `icon` (with the count), `tab` (with a dot), `none` | `icon`     |
+| `announce`   | `none`, `toast`, `spotlight`                        | `none`     |
+| `position`   | `end`, `start`                                      | `end`      |
+| `unreadDays` | the first-visit window                              | `30`       |
+| `moreHref`   | a "Full changelog" link in the footer               | —          |
+| `surface`    | `solid`, `glow`, `frosted`                          | `solid`    |
+| `theme`      | `light`, `dark`                                     | the OS     |
+
+`labels` overrides any string, `locale` formats the dates, and `open`,
+`defaultOpen` and `onOpenChange` control the panel. Links and images with
+unsafe URLs are dropped.
+
+**A "What's new" item in your own menu.** `useChangelog` gives you the
+unread count and an open state; pass the same `storageKey` (or leave both on
+the default) so the two agree:
+
+```tsx
+import { Changelog, useChangelog } from "@widgo/react/changelog";
+
+function HelpMenu() {
+  const changelog = useChangelog(entries);
+  return (
+    <>
+      <button type="button" onClick={() => changelog.setOpen(true)}>
+        What's new {changelog.unread > 0 && <span>{changelog.unread}</span>}
+      </button>
+      <Changelog
+        entries={entries}
+        launcher="none"
+        placement="drawer"
+        open={changelog.open}
+        onOpenChange={changelog.setOpen}
+      />
+    </>
+  );
+}
+```
+
+**Markdown bodies.** `body` is any React node, so there is no parser in the
+changelog. If your entries are Markdown, render them with the chat's
+`Markdown` export (or your own renderer):
+
+```tsx
+import { Markdown } from "@widgo/react/markdown";
+
+const fromMarkdown = posts.map((post) => ({
+  id: post.slug,
+  date: post.date,
+  title: post.title,
+  body: <Markdown text={post.markdown} />,
+}));
+```
+
+Like the feedback widget, it defaults to the chat's corner. Next to a chat,
+use `position="start"`, `launcher="tab"` or your own button.
+`changelog.css` stands alone with the same tokens as the chat; add
+`[data-widgo-cl]` to your theming rule to recolour it too.
+
 ## Compose your own
 
 `ChatWidget` is built from `Chat.*` parts. Use them for a different layout:
@@ -782,21 +881,23 @@ React 18.2 or newer is required.
 
 Gzipped, measured by `pnpm size`:
 
-| Entry                       | Size     | Budget   |
-| --------------------------- | -------- | -------- |
-| `@widgo/react`              | 14.52 KB | 14.75 KB |
-| `@widgo/react/adapters`     | 998 B    | 1 KB     |
-| `@widgo/react/markdown`     | 1.03 KB  | 2.5 KB   |
-| `@widgo/react/emoji`        | 4.77 KB  | 6 KB     |
-| `@widgo/react/voice`        | 2.02 KB  | 3 KB     |
-| `@widgo/react/gif`          | 1.88 KB  | 2 KB     |
-| `@widgo/react/feedback`     | 4.63 KB  | 4.75 KB  |
-| `@widgo/react/consent`      | 3.61 KB  | 3.75 KB  |
-| `@widgo/react/styles.css`   | 7.67 KB  | 7.75 KB  |
-| `@widgo/react/motion.css`   | 758 B    | 1.5 KB   |
-| `@widgo/react/tools.css`    | 2.1 KB   | 2.5 KB   |
-| `@widgo/react/feedback.css` | 3.52 KB  | 3.75 KB  |
-| `@widgo/react/consent.css`  | 2.81 KB  | 3 KB     |
+| Entry                        | Size     | Budget   |
+| ---------------------------- | -------- | -------- |
+| `@widgo/react`               | 14.52 KB | 14.75 KB |
+| `@widgo/react/adapters`      | 998 B    | 1 KB     |
+| `@widgo/react/markdown`      | 1.03 KB  | 2.5 KB   |
+| `@widgo/react/emoji`         | 4.77 KB  | 6 KB     |
+| `@widgo/react/voice`         | 2.02 KB  | 3 KB     |
+| `@widgo/react/gif`           | 1.88 KB  | 2 KB     |
+| `@widgo/react/feedback`      | 4.63 KB  | 4.75 KB  |
+| `@widgo/react/consent`       | 3.64 KB  | 3.75 KB  |
+| `@widgo/react/changelog`     | 4.73 KB  | 4.75 KB  |
+| `@widgo/react/styles.css`    | 7.67 KB  | 7.75 KB  |
+| `@widgo/react/motion.css`    | 758 B    | 1.5 KB   |
+| `@widgo/react/tools.css`     | 2.1 KB   | 2.5 KB   |
+| `@widgo/react/feedback.css`  | 3.52 KB  | 3.75 KB  |
+| `@widgo/react/consent.css`   | 2.82 KB  | 3 KB     |
+| `@widgo/react/changelog.css` | 3.84 KB  | 4 KB     |
 
 No runtime dependencies. `react` and `react-dom` are peers.
 
