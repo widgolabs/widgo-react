@@ -37,6 +37,16 @@ const checks = {
     /prefers-reduced-motion:reduce/,
     /forced-colors:active/,
   ],
+  "dist/checklist.css": [
+    /light-dark\(/,
+    /color-mix\(/,
+    /:dir\(rtl\)/,
+    /--widgo-z:\s*2147483000\b/,
+    /@container \(min-width: ?480px\)/,
+    /repeat\(var\(--n\),min-content\)/,
+    /prefers-reduced-motion:reduce/,
+    /forced-colors:active/,
+  ],
   "dist/feedback.css": [
     /light-dark\(/,
     /color-mix\(/,
