@@ -135,7 +135,7 @@ describe("Feedback popover", () => {
     fireEvent.click(screen.getByRole("button", { name: "Give feedback" }));
     expect(calls.showModal).toBe(1);
     expect(root().hasAttribute("data-fullscreen")).toBe(true);
-    fireEvent.click(panel());
+    fireEvent.click(panel(), { clientX: 10, clientY: -5 });
     expect(panel().hasAttribute("open")).toBe(false);
     expect(root().hasAttribute("data-fullscreen")).toBe(false);
   });
@@ -198,11 +198,18 @@ describe("Feedback modal and drawer", () => {
     fireEvent.click(screen.getByRole("radiogroup"));
     expect(panel().hasAttribute("open")).toBe(true);
     fireEvent.click(panel());
+    expect(panel().hasAttribute("open")).toBe(true);
+    fireEvent.click(panel(), { clientX: -5, clientY: 10 });
     expect(panel().hasAttribute("open")).toBe(false);
   });
 
-  it("docks a drawer to its side as a modal dialog", () => {
-    const { root } = mount({ placement: "drawer", position: "start", defaultOpen: true });
+  it("docks a drawer to its side as a modal dialog, and a click in its empty space keeps it", () => {
+    const { root, panel } = mount({ placement: "drawer", position: "start", defaultOpen: true });
+    vi.spyOn(panel(), "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 800));
+    fireEvent.click(panel(), { clientX: 200, clientY: 700 });
+    expect(panel().hasAttribute("open")).toBe(true);
+    fireEvent.click(panel(), { clientX: 600, clientY: 300 });
+    expect(panel().hasAttribute("open")).toBe(false);
     expect(calls.showModal).toBe(1);
     expect(root().getAttribute("data-placement")).toBe("drawer");
     expect(root().getAttribute("data-position")).toBe("start");

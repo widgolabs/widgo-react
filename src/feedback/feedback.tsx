@@ -202,8 +202,17 @@ export function Feedback(props: FeedbackProps): React.JSX.Element {
             data-widgo-fb-panel=""
             data-state={open && shown ? "open" : "closed"}
             onClick={(e) => {
-              // A modal's backdrop is the dialog itself, so this click is a backdrop click.
-              if (e.target === e.currentTarget && (fullscreen || !hasLauncher)) setOpen(false);
+              // A modal's backdrop is the dialog itself, but so is its own empty space (a tall
+              // drawer under a short form): only a click outside the box is a backdrop click.
+              const r = e.currentTarget.getBoundingClientRect();
+              const outside =
+                e.clientX < r.left ||
+                e.clientX > r.right ||
+                e.clientY < r.top ||
+                e.clientY > r.bottom;
+              if (e.target === e.currentTarget && outside && (fullscreen || !hasLauncher)) {
+                setOpen(false);
+              }
             }}
             onKeyDown={(e) => {
               if (!isEscape(e)) return;

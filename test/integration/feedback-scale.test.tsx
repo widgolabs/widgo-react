@@ -97,6 +97,11 @@ describe("ScaleGroup", () => {
     );
     fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "ArrowLeft" });
     expect(onChange).toHaveBeenLastCalledWith(3, false);
+    // The vertical arrows keep their meaning.
+    fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "ArrowDown" });
+    expect(onChange).toHaveBeenLastCalledWith(4, false);
+    fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "ArrowUp" });
+    expect(onChange).toHaveBeenLastCalledWith(3, false);
   });
 
   it("starts arrow travel from the first point when nothing is checked", () => {

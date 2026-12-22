@@ -33,10 +33,9 @@ export function ScaleGroup({
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const last = all.length - 1;
     let step = STEP[e.key];
-    if (step && e.key.length > 7 && getComputedStyle(e.currentTarget).direction === "rtl") {
-      // Only the horizontal arrows mirror; "ArrowLeft" and "ArrowRight" are the long names.
-      step = -step;
-    }
+    // Only the horizontal arrows mirror in a right-to-left page.
+    const horizontal = e.key === "ArrowLeft" || e.key === "ArrowRight";
+    if (horizontal && getComputedStyle(e.currentTarget).direction === "rtl") step = -step;
     // Unchecked, focus sits on the first point, so travel starts there.
     const from = Math.max(checked, 0);
     const to =
