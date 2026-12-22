@@ -27,6 +27,14 @@ export default defineConfig({
         replacement: resolve(import.meta.dirname, "../src/feedback.css"),
       },
       {
+        find: /^@widgo\/react\/consent$/,
+        replacement: resolve(import.meta.dirname, "../src/consent/index.tsx"),
+      },
+      {
+        find: /^@widgo\/react\/consent\.css$/,
+        replacement: resolve(import.meta.dirname, "../src/consent.css"),
+      },
+      {
         find: /^@widgo\/react\/styles\.css$/,
         replacement: resolve(import.meta.dirname, "../src/styles.css"),
       },
@@ -42,6 +50,7 @@ export default defineConfig({
         main: resolve(import.meta.dirname, "index.html"),
         hostile: resolve(import.meta.dirname, "hostile.html"),
         feedback: resolve(import.meta.dirname, "feedback.html"),
+        consent: resolve(import.meta.dirname, "consent.html"),
       },
     },
   },

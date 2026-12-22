@@ -1,6 +1,7 @@
 # @widgo/react
 
-Tiny, backend-agnostic React widgets: a chat and a feedback widget. One import per
+Tiny, backend-agnostic React widgets: a chat, a feedback widget and a cookie consent
+banner. One import per
 widget, shared tokens and conventions, zero runtime dependencies.
 
 ```sh
@@ -332,6 +333,121 @@ popover feedback would sit on the chat launcher. Move one:
 <Feedback placement="tab" onSubmit={save} />
 {/* or */}
 <Feedback placement="popover" position="start" onSubmit={save} />
+```
+
+## Consent
+
+A cookie banner, its preferences and a reopen button, over a small consent
+store. Its own entry, so chat and feedback users never load it:
+
+```tsx
+import { CookieConsent, ConsentGate, createConsent } from "@widgo/react/consent";
+import "@widgo/react/consent.css";
+
+export const consent = createConsent({
+  categories: [
+    { id: "necessary", label: "Necessary", description: "Sign-in and security.", required: true },
+    { id: "analytics", label: "Analytics", description: "Anonymous usage stats." },
+    { id: "marketing", label: "Marketing", description: "Ads on other sites." },
+  ],
+  version: "2026-12", // change it to ask everyone again
+});
+
+<CookieConsent consent={consent} placement="card" trigger="icon" />;
+
+if (consent.has("analytics")) loadAnalytics();
+```
+
+The store answers "may I load this now?" with `has(id)` and tells you when
+the answer changes with `subscribe`. Required categories are always on;
+optional ones stay off until the visitor grants them. The choice is kept in
+`localStorage` by default; pass `storage: "cookie"` so your server can read
+it too, or `{ get, set }` for your own storage. A decision older than
+`maxAgeDays` (365) or made under another `version` asks again.
+
+Reject all is always as easy as Accept all: same size, same style, same row.
+Optional switches start off, the banner has no close button, and Esc does
+not count as a choice. A visitor who already chose never sees the banner,
+not even for a frame after hydration.
+
+| Prop        | Values                                         | Default  |
+| ----------- | ---------------------------------------------- | -------- |
+| `placement` | `bar`, `card`, `modal`                         | `card`   |
+| `side`      | `bottom`, `top` (bar and card)                 | `bottom` |
+| `position`  | `end`, `start` (card and the trigger)          | `end`    |
+| `layout`    | `list`, `cards`, `accordion` (the preferences) | `list`   |
+| `trigger`   | `none`, `icon`, `link`                         | `none`   |
+| `customize` | show the Customise button                      | `true`   |
+| `surface`   | `solid`, `glow`, `frosted`                     | `solid`  |
+| `theme`     | `light`, `dark`                                | the OS   |
+
+`labels` overrides any string, `children` render under the message (a link
+to your cookie policy), and `onChange` gets `{ version, at, categories }`
+after every saved choice, to log if you want to. There is no script
+blocking: gate your own scripts with `has()`, or embeds with
+`<ConsentGate>`:
+
+```tsx
+<ConsentGate
+  consent={consent}
+  category="marketing"
+  fallback={<p>Accept marketing cookies to see this video.</p>}
+>
+  <iframe title="Launch video" src="https://www.youtube-nocookie.com/embed/xyz" />
+</ConsentGate>;
+```
+
+`useConsent(consent)` returns the state and `useConsent(consent, "analytics")`
+a boolean, both kept current and safe to server-render.
+
+**A footer link.** With `trigger="none"`, reopen the preferences from your
+own UI. They open prefilled with the current choices:
+
+```tsx
+<footer>
+  <button type="button" onClick={() => consent.open()}>
+    Cookie settings
+  </button>
+</footer>;
+```
+
+**Google Consent Mode.** Set the defaults before the Google tag loads, then
+pass every choice on:
+
+```tsx
+gtag("consent", "default", { analytics_storage: "denied", ad_storage: "denied" });
+
+const toGoogle = (on: (id: string) => boolean) => ({
+  analytics_storage: on("analytics") ? "granted" : "denied",
+  ad_storage: on("marketing") ? "granted" : "denied",
+  ad_user_data: on("marketing") ? "granted" : "denied",
+  ad_personalization: on("marketing") ? "granted" : "denied",
+});
+if (consent.get().decided) gtag("consent", "update", toGoogle(consent.has));
+
+<CookieConsent
+  consent={consent}
+  onChange={(record) =>
+    gtag(
+      "consent",
+      "update",
+      toGoogle((id) => record.categories[id] === true),
+    )
+  }
+/>;
+```
+
+`consent.reset()` forgets the choice and shows the banner again.
+`consent.css` stands alone with the same tokens as the chat, so one rule
+recolours every widget (see [Theming](#theming)):
+
+```css
+[data-widgo-root],
+[data-widgo-fb],
+[data-widgo-cc] {
+  --widgo-accent: #0b5;
+  --widgo-accent-fg: #000;
+}
 ```
 
 ## Compose your own
@@ -675,10 +791,12 @@ Gzipped, measured by `pnpm size`:
 | `@widgo/react/voice`        | 2.02 KB  | 3 KB     |
 | `@widgo/react/gif`          | 1.88 KB  | 2 KB     |
 | `@widgo/react/feedback`     | 4.63 KB  | 4.75 KB  |
+| `@widgo/react/consent`      | 3.61 KB  | 3.75 KB  |
 | `@widgo/react/styles.css`   | 7.67 KB  | 7.75 KB  |
 | `@widgo/react/motion.css`   | 758 B    | 1.5 KB   |
 | `@widgo/react/tools.css`    | 2.1 KB   | 2.5 KB   |
 | `@widgo/react/feedback.css` | 3.52 KB  | 3.75 KB  |
+| `@widgo/react/consent.css`  | 2.81 KB  | 3 KB     |
 
 No runtime dependencies. `react` and `react-dom` are peers.
 

@@ -7,6 +7,7 @@ const clientEntries = new Set([
   "voice/index",
   "gif/index",
   "feedback/index",
+  "consent/index",
 ]);
 
 export default defineConfig({
@@ -18,6 +19,7 @@ export default defineConfig({
     "voice/index": "src/voice/index.tsx",
     "gif/index": "src/gif/index.tsx",
     "feedback/index": "src/feedback/index.tsx",
+    "consent/index": "src/consent/index.tsx",
   },
   format: "esm",
   platform: "neutral",
@@ -28,8 +30,24 @@ export default defineConfig({
     { from: "src/motion.css", to: "dist" },
     { from: "src/tools.css", to: "dist" },
     { from: "src/feedback.css", to: "dist" },
+    { from: "src/consent.css", to: "dist" },
   ],
   outputOptions: {
+    // The pieces every widget shares stay in one chunk, so a new widget importing only some of
+    // them doesn't split it and add an import to the entries already shipped.
+    codeSplitting: {
+      groups: [
+        {
+          name: "launcher",
+          test: /src[\\/](core[\\/](store|disclosure)|react[\\/](icons|shared[\\/](dialog|button|launcher|refs)))\.tsx?$/,
+        },
+        {
+          name: "use-store",
+          test: /src[\\/]react[\\/]shared[\\/](use-store|disclosure-context)\.tsx?$/,
+          priority: 1,
+        },
+      ],
+    },
     banner: (chunk) => (chunk.isEntry && clientEntries.has(chunk.name) ? '"use client";' : ""),
   },
 });
