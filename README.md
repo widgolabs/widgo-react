@@ -663,7 +663,7 @@ Gzipped, measured by `pnpm size`:
 | `@widgo/react/styles.css`   | 7.67 KB | 7.75 KB  |
 | `@widgo/react/motion.css`   | 758 B   | 1.5 KB   |
 | `@widgo/react/tools.css`    | 2.1 KB  | 2.5 KB   |
-| `@widgo/react/feedback.css` | 3.23 KB | 3.25 KB  |
+| `@widgo/react/feedback.css` | 3.25 KB | 3.25 KB  |
 
 No runtime dependencies. `react` and `react-dom` are peers.
 
