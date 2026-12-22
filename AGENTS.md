@@ -1,7 +1,7 @@
 # Widgo Chat — rules for contributors and agents
 
-`@widgo/react` is a tiny, backend-agnostic React chat widget. These rules
-apply to every human and every automated agent working in this repo. If a
+`@widgo/react` is a small library of backend-agnostic React widgets (chat
+and feedback), one entry per widget on a shared layer. These rules apply to every human and every automated agent working in this repo. If a
 rule here conflicts with a tool's default, this file wins.
 
 ## Source of truth
@@ -17,17 +17,19 @@ Change behaviour only by changing the spec first, in the same PR.
 1. **Small.** Gzip budgets are enforced by `pnpm size`. Never raise one
    without a written reason in the PR.
 
-   | Entry        | Budget   |
-   | ------------ | -------- |
-   | `index`      | 14.75 KB |
-   | `adapters`   | 1 KB     |
-   | `markdown`   | 2.5 KB   |
-   | `emoji`      | 6 KB     |
-   | `voice`      | 3 KB     |
-   | `gif`        | 2 KB     |
-   | `styles.css` | 7.75 KB  |
-   | `motion.css` | 1.5 KB   |
-   | `tools.css`  | 2.5 KB   |
+   | Entry          | Budget   |
+   | -------------- | -------- |
+   | `index`        | 14.75 KB |
+   | `adapters`     | 1 KB     |
+   | `markdown`     | 2.5 KB   |
+   | `emoji`        | 6 KB     |
+   | `voice`        | 3 KB     |
+   | `gif`          | 2 KB     |
+   | `feedback`     | 4.75 KB  |
+   | `styles.css`   | 7.75 KB  |
+   | `motion.css`   | 1.5 KB   |
+   | `tools.css`    | 2.5 KB   |
+   | `feedback.css` | 3.25 KB  |
 
 2. **Zero runtime dependencies.** `react` and `react-dom` are peers only.
    Adding to `dependencies` requires an owner decision.
@@ -56,6 +58,9 @@ Change behaviour only by changing the spec first, in the same PR.
 - Named exports only (no default exports in `src/`).
 - One responsibility per file. `src/core` is framework-free and must
   never import React.
+- Each widget is its own entry (`src/feedback/` → `@widgo/react/feedback`).
+  Code two widgets need lives in `src/core` or `src/react/shared/`; a widget
+  never imports another widget's files, and chat users never pay for it.
 - Formatting and linting with Biome: `pnpm format` to fix and `pnpm lint`
   to check. Don't hand-format, and don't disable rules inline without a
   comment explaining why.
