@@ -61,17 +61,16 @@ export const Actions: ForwardRefExoticComponent<ActionsProps & RefAttributes<HTM
     );
   });
 
-export type ActionProps = {
+export type PressableProps = {
   asChild?: boolean;
-  variant?: ActionVariant;
   href?: string;
   onSelect?: (chat: ChatStore) => void;
 } & Omit<HTMLAttributes<HTMLElement>, "onSelect">;
 
 /** An `<a>` when `href` is allowlisted, otherwise a button; omitted when it can do nothing. */
-export const Action: ForwardRefExoticComponent<ActionProps & RefAttributes<HTMLElement>> =
-  forwardRef<HTMLElement, ActionProps>(function Action(
-    { asChild = false, variant = "flat", href, onSelect, onClick, children, ...rest },
+export const Pressable: ForwardRefExoticComponent<PressableProps & RefAttributes<HTMLElement>> =
+  forwardRef<HTMLElement, PressableProps>(function Pressable(
+    { asChild = false, href, onSelect, onClick, children, ...rest },
     ref,
   ) {
     const { chat } = useChatContext();
@@ -79,8 +78,6 @@ export const Action: ForwardRefExoticComponent<ActionProps & RefAttributes<HTMLE
     if (href && !safe && !onSelect) return null;
     const common = {
       ...rest,
-      "data-widgo-action": "",
-      "data-variant": variant,
       onClick: (e: MouseEvent<HTMLElement>) => {
         onClick?.(e);
         if (!e.defaultPrevented) onSelect?.(chat);
@@ -102,4 +99,12 @@ export const Action: ForwardRefExoticComponent<ActionProps & RefAttributes<HTMLE
         {children}
       </button>
     );
+  });
+
+export type ActionProps = { variant?: ActionVariant } & PressableProps;
+
+/** A host action: a safe link or a button, drawn in one of four variants. */
+export const Action: ForwardRefExoticComponent<ActionProps & RefAttributes<HTMLElement>> =
+  forwardRef<HTMLElement, ActionProps>(function Action({ variant = "flat", ...rest }, ref) {
+    return <Pressable {...rest} ref={ref} data-widgo-action="" data-variant={variant} />;
   });
