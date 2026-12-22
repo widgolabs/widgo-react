@@ -7,7 +7,7 @@
   "homepage": "https://widgo.dev",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/widgolabs/widgo-chat.git"
+    "url": "git+https://github.com/widgolabs/widgo-react.git"
   },
   "keywords": [
     "react",
