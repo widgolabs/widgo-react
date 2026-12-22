@@ -77,6 +77,7 @@ describe("Changelog popover", () => {
     mount({ onSeen, onOpenChange });
     expect(root().getAttribute("data-placement")).toBe("popover");
     expect(root().getAttribute("data-layout")).toBe("timeline");
+    expect(root().getAttribute("data-launcher")).toBe("icon");
     expect(root().getAttribute("data-position")).toBe("end");
     expect(root().getAttribute("data-surface")).toBe("solid");
     expect(root().getAttribute("data-styled")).toBe("true");

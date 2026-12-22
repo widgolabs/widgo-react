@@ -177,6 +177,7 @@ export function Changelog(props: ChangelogProps): React.JSX.Element {
         data-styled={unstyled ? "false" : "true"}
         data-placement={placement}
         data-layout={layout}
+        data-launcher={launcher}
         data-position={position}
         data-surface={surface}
         data-theme={theme}

@@ -1,0 +1,851 @@
+/* @widgo/react/changelog. The chat's conventions: unlayered attribute selectors, px rather than
+   rem, visual rules under [data-styled="true"]. Standalone: it declares the chat's tokens with
+   the chat's defaults, so it needs no other stylesheet and agrees with styles.css beside it. */
+
+/* Defaults at zero specificity, so a host class on the root overrides them in any load order. */
+:where([data-widgo-cl]) {
+  color-scheme: light dark;
+  /* Near-black: the brand greens fall short of 4.5:1 under white text. */
+  --widgo-accent: light-dark(#18181b, #f4f4f5);
+  /* Extra token: text and icons on the accent. Set it together with --widgo-accent. */
+  --widgo-accent-fg: light-dark(#fff, #18181b);
+  --widgo-bg: light-dark(#fff, #18181b);
+  --widgo-fg: light-dark(#18181b, #f4f4f5);
+  /* 4.5:1 on both the panel and the surface layer. */
+  --widgo-muted: light-dark(#63636b, #a1a1aa);
+  --widgo-border: light-dark(#e4e4e7, #2f2f35);
+  /* The tinted layer: assistant bubbles, the composer field and the header. */
+  --widgo-surface: light-dark(#f4f4f5, #26262b);
+  /* The launcher sits on the host page, not the panel: in dark it stays a dark disc with a
+     hairline, so it never vanishes into a light page the way a near-white accent would. */
+  --widgo-launcher: light-dark(var(--widgo-accent), #27272a);
+  --widgo-launcher-fg: light-dark(var(--widgo-accent-fg), #fafafa);
+  /* Floating surfaces: a crisp hairline, then balanced diffuse layers. */
+  --widgo-shadow:
+    0 0 0 1px light-dark(#00000012, #ffffff1a), 0 1px 2px #0000000a, 0 6px 16px -4px #00000014,
+    0 20px 40px -12px #00000029, 0 40px 80px -32px #00000029;
+  --widgo-radius: 20px;
+  --widgo-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --widgo-width: 380px;
+  --widgo-height: min(640px, 100dvh - 32px);
+  --widgo-offset: 20px;
+  --widgo-z: 2147483000;
+  --widgo-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --widgo-composer-max: 160px;
+  /* The aura behind the composer in the glow surface. */
+  --widgo-glow: light-dark(#7aa7ff, #4f7cff);
+  /* The same value as the chat's, so the two stylesheets agree when both are loaded. */
+  --widgo-panel-bg: light-dark(
+    var(--widgo-panel-bg-light, var(--widgo-bg)),
+    var(--widgo-panel-bg-dark, var(--widgo-bg))
+  );
+  /* Changelog only: the popover's width. */
+  --widgo-cl-width: 380px;
+}
+[data-widgo-cl][data-theme="light"] {
+  color-scheme: light;
+}
+[data-widgo-cl][data-theme="dark"] {
+  color-scheme: dark;
+}
+/* The drawer slides toward its own edge: the sign flips for start and for RTL. */
+[data-widgo-cl][data-position="start"],
+[data-widgo-cl]:dir(rtl) {
+  --widgo-origin-x: 0%;
+  --widgo-cl-x: -1;
+}
+[data-widgo-cl][data-position="start"]:dir(rtl) {
+  --widgo-origin-x: 100%;
+  --widgo-cl-x: 1;
+}
+
+/* ---- Layout and motion (always) ---- */
+
+[data-widgo-cl],
+[data-widgo-cl] * {
+  box-sizing: border-box;
+}
+
+/* The launcher matches the chat's, so the widgets sit in the same family of corners. */
+[data-widgo-cl] [data-widgo-launcher] {
+  position: fixed;
+  inset: auto;
+  inset-inline-end: var(--widgo-offset);
+  bottom: var(--widgo-offset);
+  z-index: var(--widgo-z);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-widgo-cl] [data-widgo-launcher]:active {
+  transform: scale(0.97);
+}
+[data-widgo-cl] [data-widgo-launcher] > [data-widgo-icon] {
+  grid-area: 1 / 1;
+  transition:
+    opacity 200ms ease-out,
+    transform 300ms var(--widgo-ease),
+    filter 200ms ease-out;
+}
+[data-widgo-cl][data-state="open"] [data-widgo-icon="open"] {
+  opacity: 0;
+  filter: blur(2px);
+  transform: rotate(-45deg) scale(0.9);
+}
+[data-widgo-cl]:not([data-state="open"]) [data-widgo-icon="close"] {
+  opacity: 0;
+  filter: blur(2px);
+  transform: rotate(45deg) scale(0.9);
+}
+[data-widgo-cl][data-position="start"] :is([data-widgo-launcher], [data-widgo-cl-toast]) {
+  inset-inline: var(--widgo-offset) auto;
+}
+[data-widgo-cl] [data-widgo-cl-badge] {
+  position: absolute;
+  top: -4px;
+  inset-inline-end: -4px;
+  pointer-events: none;
+  animation: widgo-cl-pop 300ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* The tab turns its text, so its dot sits on the physical corner facing the page. */
+[data-widgo-cl] [data-widgo-cl-badge][data-dot] {
+  inset: -3px auto auto -3px;
+  width: 10px;
+  height: 10px;
+}
+@keyframes widgo-cl-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+/* The tab: vertical text on the edge, mid-viewport. Physical insets: vertical text turns the
+   logical ones, so RTL and start are spelled out. */
+[data-widgo-cl][data-launcher] [data-widgo-cl-tab] {
+  inset: 50% 0 auto auto;
+  width: auto;
+  height: auto;
+  padding: 14px 9px;
+  translate: 0 -50%;
+  writing-mode: vertical-rl;
+}
+[data-widgo-cl][data-launcher]:is([data-position="start"], :dir(rtl)) [data-widgo-cl-tab] {
+  inset: 50% auto auto 0;
+  rotate: 180deg;
+}
+[data-widgo-cl][data-launcher][data-position="start"]:dir(rtl) [data-widgo-cl-tab] {
+  inset: 50% 0 auto auto;
+  rotate: none;
+}
+
+/* <dialog>s, so their UA margin, max sizes, border, padding and inset are neutralised. */
+[data-widgo-cl] :is([data-widgo-cl-panel], [data-widgo-cl-spotlight]) {
+  position: fixed;
+  z-index: var(--widgo-z);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  transition:
+    opacity 300ms var(--widgo-ease),
+    transform 300ms var(--widgo-ease),
+    filter 300ms var(--widgo-ease),
+    visibility 0s;
+}
+[data-widgo-cl] [data-widgo-cl-panel] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+[data-widgo-cl] [data-widgo-cl-panel]:focus {
+  outline: none;
+}
+[data-widgo-cl] :is([data-widgo-cl-panel], [data-widgo-cl-spotlight])::backdrop {
+  background: transparent;
+}
+/* Closed and closing: unseen but laid out, so the exit can transition. */
+[data-widgo-cl]
+  :is([data-widgo-cl-panel], [data-widgo-cl-spotlight]):is(:not([open]), [data-state="closed"]) {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+  filter: blur(4px);
+}
+[data-widgo-cl] :is([data-widgo-cl-panel], [data-widgo-cl-spotlight])[data-state="closed"] {
+  transition:
+    opacity 200ms var(--widgo-ease),
+    transform 200ms var(--widgo-ease),
+    filter 200ms var(--widgo-ease),
+    visibility 0s 200ms;
+}
+
+/* Popover: the chat panel's corner, above the launcher, as tall as its content. */
+[data-widgo-cl][data-placement="popover"] [data-widgo-cl-panel] {
+  inset: auto;
+  inset-inline-end: var(--widgo-offset);
+  bottom: calc(var(--widgo-offset) + 68px);
+  width: min(var(--widgo-cl-width), 100vw - var(--widgo-offset) * 2);
+  max-height: min(600px, 100dvh - var(--widgo-offset) * 2 - 68px);
+  transform-origin: var(--widgo-origin-x, 100%) 100%;
+}
+[data-widgo-cl][data-placement="popover"][data-position="start"] [data-widgo-cl-panel] {
+  inset-inline: var(--widgo-offset) auto;
+}
+/* With no round launcher there is nothing to clear: the corner itself, or beside the tab. */
+[data-widgo-cl][data-placement="popover"][data-launcher="none"] [data-widgo-cl-panel] {
+  bottom: var(--widgo-offset);
+  max-height: min(600px, 100dvh - var(--widgo-offset) * 2);
+}
+[data-widgo-cl][data-placement="popover"][data-launcher="tab"] [data-widgo-cl-panel] {
+  top: 50%;
+  bottom: auto;
+  inset-inline-end: 48px;
+  max-height: calc(100dvh - var(--widgo-offset) * 2);
+  translate: 0 -50%;
+  transform-origin: var(--widgo-origin-x, 100%) 50%;
+}
+[data-widgo-cl][data-placement="popover"][data-launcher="tab"][data-position="start"]
+  [data-widgo-cl-panel] {
+  inset-inline: 48px auto;
+}
+
+/* Modal and spotlight: centred, over a dimmed page. */
+[data-widgo-cl][data-placement="modal"] [data-widgo-cl-panel],
+[data-widgo-cl][data-placement] [data-widgo-cl-spotlight] {
+  inset: 0;
+  width: min(480px, 100vw - 32px);
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+}
+[data-widgo-cl][data-placement] [data-widgo-cl-spotlight] {
+  width: min(440px, 100vw - 32px);
+  overflow: auto;
+}
+
+/* Drawer: full height on its side, sliding in from that edge. */
+[data-widgo-cl][data-placement="drawer"] [data-widgo-cl-panel] {
+  inset: 0 0 0 auto;
+  inset-inline: auto 0;
+  width: min(420px, 100vw);
+  height: 100dvh;
+}
+[data-widgo-cl][data-placement="drawer"][data-position="start"] [data-widgo-cl-panel] {
+  inset-inline: 0 auto;
+}
+[data-widgo-cl][data-placement="drawer"]
+  [data-widgo-cl-panel]:is(:not([open]), [data-state="closed"]) {
+  opacity: 1;
+  filter: none;
+  transform: translateX(calc(100% * var(--widgo-cl-x, 1)));
+}
+
+/* Small screens: the popover becomes the chat's bottom sheet. */
+[data-widgo-cl][data-fullscreen][data-placement] [data-widgo-cl-panel] {
+  inset: auto 0 0;
+  width: 100%;
+  max-height: 85dvh;
+  translate: none;
+  transform-origin: 50% 100%;
+}
+[data-widgo-cl][data-fullscreen] [data-widgo-cl-panel]:is(:not([open]), [data-state="closed"]) {
+  opacity: 1;
+  filter: none;
+  transform: translateY(100%);
+}
+[data-widgo-cl][data-fullscreen][data-state="open"] [data-widgo-launcher] {
+  visibility: hidden;
+}
+[data-widgo-cl] [data-widgo-sheet-handle] {
+  position: absolute;
+  top: 8px;
+  inset-inline: 0;
+  width: 36px;
+  height: 4px;
+  margin: 0 auto;
+}
+
+[data-widgo-cl] [data-widgo-sr] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+[data-widgo-cl] :is([data-widgo-cl-header], [data-widgo-cl-meta]) {
+  display: flex;
+  align-items: center;
+}
+[data-widgo-cl] [data-widgo-cl-header] {
+  flex: none;
+  justify-content: space-between;
+}
+[data-widgo-cl] [data-widgo-cl-list] {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-widgo-cl] [data-widgo-cl-entry] {
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[data-widgo-cl] [data-widgo-cl-image] {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+[data-widgo-cl] [data-widgo-cl-footer] {
+  flex: none;
+}
+/* Compact: a thumbnail beside the text, and the title's link covering the row. */
+[data-widgo-cl][data-layout="compact"] [data-widgo-cl-entry] {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+}
+[data-widgo-cl][data-layout="compact"] [data-widgo-cl-entry] > :not([data-widgo-cl-image]) {
+  grid-column: 2;
+}
+[data-widgo-cl][data-layout="compact"] [data-widgo-cl-image] {
+  grid-row: 1 / span 3;
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+}
+[data-widgo-cl][data-layout="compact"] [data-widgo-cl-title] a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+[data-widgo-cl]
+  :is([data-layout="compact"] [data-widgo-cl-body], [data-widgo-cl-toast] [data-widgo-cl-body]) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+[data-widgo-cl][data-layout="compact"] [data-widgo-cl-body] * {
+  display: inline;
+}
+
+/* Toast: the chat's message popup, above the round launcher. */
+[data-widgo-cl] [data-widgo-cl-toast] {
+  position: fixed;
+  inset: auto;
+  inset-inline-end: var(--widgo-offset);
+  bottom: calc(var(--widgo-offset) + 74px);
+  z-index: var(--widgo-z);
+  display: grid;
+  justify-items: start;
+  width: min(320px, 100vw - var(--widgo-offset) * 2);
+  transform-origin: var(--widgo-origin-x, 100%) 100%;
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out,
+    filter 150ms ease-out;
+}
+[data-widgo-cl]:not([data-launcher="icon"]) [data-widgo-cl-toast] {
+  bottom: var(--widgo-offset);
+}
+[data-widgo-cl] [data-widgo-cl-toast][data-state="closed"] {
+  opacity: 0;
+  transform: translateY(12px) scale(0.96);
+  filter: blur(4px);
+}
+[data-widgo-cl] [data-widgo-cl-toast][data-state="open"] {
+  transition:
+    opacity 250ms ease-out,
+    transform 400ms var(--widgo-ease),
+    filter 250ms ease-out;
+}
+[data-widgo-cl] [data-widgo-cl-dismiss] {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  display: grid;
+  place-items: center;
+}
+[data-widgo-cl]
+  :is(
+    [data-widgo-cl-close],
+    [data-widgo-cl-dismiss],
+    [data-widgo-cl-view],
+    [data-widgo-cl-see-all]
+  ) {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---- Visual (styled only) ---- */
+
+/* Explicit values, not `all: unset`, so host rules like `button{padding:20px}` lose on specificity. */
+[data-styled="true"]
+  :is(
+    [data-widgo-cl-panel],
+    [data-widgo-cl-spotlight],
+    [data-widgo-cl-toast],
+    [data-widgo-cl-heading],
+    [data-widgo-cl-close],
+    [data-widgo-cl-dismiss],
+    [data-widgo-cl-view],
+    [data-widgo-cl-see-all],
+    [data-widgo-cl-entry],
+    [data-widgo-cl-title],
+    [data-widgo-cl-empty],
+    [data-widgo-cl-image]
+  ) {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: start;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  min-width: 0;
+}
+[data-widgo-cl][data-styled="true"] {
+  font: 400 14px / 21px var(--widgo-font);
+  color: var(--widgo-fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+[data-widgo-cl][data-styled="true"] [data-widgo-launcher] {
+  font: inherit;
+  border-radius: 50%;
+  color: var(--widgo-launcher-fg);
+  background: var(--widgo-launcher);
+  box-shadow:
+    0 0 0 1px light-dark(#00000014, #ffffff24),
+    inset 0 1px 0 #ffffff24,
+    0 1px 2px #0000002e,
+    0 8px 24px -6px #0000004d;
+}
+[data-widgo-cl][data-styled="true"] [data-widgo-launcher] > svg {
+  width: 24px;
+  height: 24px;
+}
+[data-widgo-cl][data-styled="true"] [data-widgo-launcher][data-widgo-cl-tab] {
+  /* Rounded toward the page on either edge: a left-edge tab is turned 180deg. */
+  border-radius: 10px 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+[data-styled="true"] [data-widgo-cl-badge] {
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  font: 600 11px / 20px var(--widgo-font);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--widgo-launcher);
+  background: var(--widgo-launcher-fg);
+  box-shadow:
+    0 0 0 1px #0000001a,
+    0 1px 3px #00000033;
+}
+[data-styled="true"] [data-widgo-cl-badge][data-dot] {
+  min-width: 0;
+  height: 10px;
+  padding: 0;
+  box-shadow: 0 0 0 2px var(--widgo-launcher);
+}
+
+[data-styled="true"] :is([data-widgo-cl-panel], [data-widgo-cl-spotlight], [data-widgo-cl-toast]) {
+  border-radius: var(--widgo-radius);
+  background: var(--widgo-panel-bg);
+  box-shadow: var(--widgo-shadow);
+}
+[data-styled="true"][data-placement="drawer"] [data-widgo-cl-panel] {
+  border-radius: 0;
+}
+[data-styled="true"][data-fullscreen] [data-widgo-cl-panel] {
+  padding-bottom: env(safe-area-inset-bottom);
+  border-radius: 20px 20px 0 0;
+}
+[data-styled="true"]:is([data-placement="modal"], [data-placement="drawer"], [data-fullscreen])
+  [data-widgo-cl-panel]::backdrop,
+[data-styled="true"] [data-widgo-cl-spotlight]::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+[data-widgo-cl][data-styled="true"] [data-widgo-sheet-handle] {
+  border-radius: 999px;
+  background: var(--widgo-border);
+}
+
+[data-styled="true"] [data-widgo-cl-header] {
+  gap: 10px;
+  padding: 14px 12px 6px;
+  padding-inline-start: 20px;
+}
+[data-styled="true"][data-fullscreen] [data-widgo-cl-header] {
+  padding-top: 22px;
+}
+[data-styled="true"] [data-widgo-cl-heading] {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+[data-styled="true"] :is([data-widgo-cl-close], [data-widgo-cl-dismiss]) {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--widgo-muted);
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+[data-styled="true"] [data-widgo-cl-toast] [data-widgo-cl-dismiss] {
+  width: 24px;
+  height: 24px;
+}
+[data-styled="true"] [data-widgo-cl-spotlight] [data-widgo-cl-dismiss] {
+  color: var(--widgo-fg);
+  background: color-mix(in srgb, var(--widgo-panel-bg) 80%, transparent);
+}
+
+[data-styled="true"] [data-widgo-cl-list] {
+  padding: 8px 20px 20px;
+}
+[data-styled="true"] [data-widgo-cl-empty] {
+  padding: 24px 20px 32px;
+  text-align: center;
+  color: var(--widgo-muted);
+}
+[data-styled="true"] [data-widgo-cl-meta] {
+  gap: 8px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--widgo-muted);
+}
+[data-styled="true"] [data-widgo-cl-tag] {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--widgo-fg);
+  background: var(--widgo-surface);
+}
+[data-styled="true"] [data-widgo-cl-title] {
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+[data-styled="true"] [data-widgo-cl-title] a {
+  color: inherit;
+  text-decoration: none;
+}
+[data-styled="true"] [data-widgo-cl-dot] {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 8px;
+  vertical-align: 2px;
+  border-radius: 50%;
+  background: var(--widgo-accent);
+}
+[data-styled="true"] [data-widgo-cl-body] {
+  margin-top: 4px;
+  color: color-mix(in srgb, var(--widgo-fg) 80%, var(--widgo-muted));
+}
+[data-styled="true"] [data-widgo-cl-body] > :is(p, ul, ol) {
+  margin: 0 0 8px;
+}
+[data-styled="true"] [data-widgo-cl-body] > :last-child {
+  margin-bottom: 0;
+}
+[data-styled="true"] [data-widgo-cl-image] {
+  margin-top: 12px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--widgo-border);
+}
+[data-styled="true"] :is([data-widgo-cl-more], [data-widgo-cl-all]) {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--widgo-fg);
+  text-underline-offset: 3px;
+}
+[data-styled="true"] [data-widgo-cl-footer] {
+  padding: 12px 20px;
+  border-top: 1px solid var(--widgo-border);
+  text-align: center;
+}
+[data-styled="true"] [data-widgo-cl-all] {
+  margin: 0;
+}
+
+/* Timeline: a hairline down the side, a node at each entry. */
+[data-styled="true"][data-layout="timeline"] [data-widgo-cl-entry] {
+  padding: 0 0 24px;
+  padding-inline-start: 20px;
+}
+[data-styled="true"][data-layout="timeline"] [data-widgo-cl-entry]::before {
+  content: "";
+  position: absolute;
+  inset-block: 7px -7px;
+  inset-inline-start: 3px;
+  width: 1px;
+  background: var(--widgo-border);
+}
+[data-styled="true"][data-layout="timeline"] [data-widgo-cl-entry]::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  inset-inline-start: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--widgo-border);
+}
+[data-styled="true"][data-layout="timeline"] [data-widgo-cl-entry]:last-child {
+  padding-bottom: 0;
+}
+[data-styled="true"][data-layout="timeline"] [data-widgo-cl-entry]:last-child::before {
+  display: none;
+}
+
+/* Cards: each entry boxed, its image bleeding to the card's edges on top. */
+[data-styled="true"][data-layout="cards"] [data-widgo-cl-list] {
+  display: grid;
+  gap: 12px;
+}
+[data-styled="true"][data-layout="cards"] [data-widgo-cl-entry] {
+  padding: 14px 16px 16px;
+  overflow: hidden;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px var(--widgo-border);
+}
+[data-styled="true"][data-layout="cards"] [data-widgo-cl-image] {
+  width: calc(100% + 32px);
+  max-width: none;
+  margin: -14px -16px 14px;
+  border-radius: 0;
+  box-shadow: 0 1px 0 var(--widgo-border);
+}
+
+/* Compact: dense rows split by hairlines. */
+[data-styled="true"][data-layout="compact"] [data-widgo-cl-list] {
+  padding: 0 8px 8px;
+}
+[data-styled="true"][data-layout="compact"] [data-widgo-cl-entry] {
+  column-gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  transition: background-color 150ms ease;
+}
+[data-styled="true"][data-layout="compact"] [data-widgo-cl-image] {
+  margin: 2px 0 0;
+  border-radius: 8px;
+}
+[data-styled="true"][data-layout="compact"] [data-widgo-cl-title] {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+[data-styled="true"][data-layout="compact"] [data-widgo-cl-body] {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+/* Toast and spotlight. */
+[data-styled="true"] [data-widgo-cl-toast] {
+  gap: 4px;
+  padding: 14px 16px;
+  padding-inline-end: 44px;
+  border-radius: 16px;
+  font-size: 13.5px;
+  line-height: 19px;
+  box-shadow:
+    0 0 0 1px light-dark(#0000000f, #ffffff1a),
+    0 2px 6px -1px #00000014,
+    0 12px 24px -8px #00000029;
+}
+[data-styled="true"] [data-widgo-cl-toast] [data-widgo-cl-title] {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+[data-styled="true"] [data-widgo-cl-toast] [data-widgo-cl-body] {
+  margin: 0;
+}
+[data-styled="true"] [data-widgo-cl-toast] [data-widgo-cl-tag] {
+  font-size: 12px;
+  line-height: 18px;
+}
+[data-styled="true"] :is([data-widgo-cl-view], [data-widgo-cl-see-all]) {
+  height: 32px;
+  margin-top: 6px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--widgo-accent-fg);
+  background: var(--widgo-accent);
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-styled="true"] :is([data-widgo-cl-view], [data-widgo-cl-see-all]):active {
+  transform: scale(0.97);
+}
+[data-styled="true"] [data-widgo-cl-spotlight] [data-widgo-cl-image] {
+  width: 100%;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: 0 1px 0 var(--widgo-border);
+}
+[data-styled="true"] [data-widgo-cl-spotlight-body] {
+  display: grid;
+  padding: 20px 24px 24px;
+}
+[data-styled="true"] [data-widgo-cl-spotlight] [data-widgo-cl-title] {
+  padding-inline-end: 32px;
+  font-size: 19px;
+  line-height: 26px;
+}
+[data-styled="true"] [data-widgo-cl-spotlight] [data-widgo-cl-body] {
+  margin-top: 8px;
+}
+[data-styled="true"] [data-widgo-cl-see-all] {
+  height: 40px;
+  margin-top: 20px;
+  text-align: center;
+}
+
+/* Glow: the chat's aura, as a soft ring around the card. */
+[data-styled="true"][data-surface="glow"]
+  :is([data-widgo-cl-panel], [data-widgo-cl-spotlight], [data-widgo-cl-toast]) {
+  box-shadow:
+    var(--widgo-shadow),
+    0 0 48px -12px color-mix(in srgb, var(--widgo-glow) 60%, transparent);
+}
+/* Frosted: translucent over a blurred host page, with a glassy hairline. */
+[data-styled="true"][data-surface="frosted"]
+  :is([data-widgo-cl-panel], [data-widgo-cl-spotlight], [data-widgo-cl-toast]) {
+  background: color-mix(in srgb, var(--widgo-panel-bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow:
+    var(--widgo-shadow),
+    inset 0 0 0 1px color-mix(in srgb, var(--widgo-fg) 9%, transparent);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  [data-styled="true"][data-surface="frosted"]
+    :is([data-widgo-cl-panel], [data-widgo-cl-spotlight], [data-widgo-cl-toast]) {
+    background: var(--widgo-panel-bg);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-widgo-cl][data-styled="true"] [data-widgo-launcher]:hover {
+    transform: scale(1.04);
+  }
+  [data-styled="true"]
+    :is(
+      [data-widgo-cl-close],
+      [data-widgo-cl-dismiss],
+      [data-layout="compact"] [data-widgo-cl-entry]
+    ):hover {
+    color: var(--widgo-fg);
+    background: color-mix(in srgb, var(--widgo-fg) 7%, transparent);
+  }
+}
+
+[data-widgo-cl][data-styled="true"] :focus-visible {
+  outline: 2px solid var(--widgo-accent);
+  outline-offset: 2px;
+}
+
+/* ---- Media ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  /* Only opacity moves. !important so state rules of any specificity can't reintroduce motion. */
+  [data-widgo-cl]
+    :is(
+      [data-widgo-launcher],
+      [data-widgo-icon],
+      [data-widgo-cl-badge],
+      [data-widgo-cl-panel],
+      [data-widgo-cl-spotlight],
+      [data-widgo-cl-toast],
+      [data-widgo-cl-view],
+      [data-widgo-cl-see-all]
+    ) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    transform: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    filter: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    animation: none !important;
+  }
+  /* The sheet and drawer can't slide, so a closed one fades out instead. */
+  [data-widgo-cl] [data-widgo-cl-panel]:is(:not([open]), [data-state="closed"]) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the slide rules */
+    opacity: 0 !important;
+  }
+}
+
+@media print {
+  [data-widgo-cl] {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-widgo-cl]
+    :is(
+      [data-widgo-launcher],
+      [data-widgo-cl-panel],
+      [data-widgo-cl-spotlight],
+      [data-widgo-cl-toast],
+      [data-widgo-cl-close],
+      [data-widgo-cl-dismiss],
+      [data-widgo-cl-view],
+      [data-widgo-cl-see-all]
+    ) {
+    border: 1px solid CanvasText;
+  }
+  [data-widgo-cl] :is([data-widgo-cl-badge], [data-widgo-cl-dot]) {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+  }
+  [data-widgo-cl] :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
