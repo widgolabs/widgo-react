@@ -153,4 +153,12 @@ describe("checklist.css", () => {
     const sr = rules.find((r) => r.selector.includes("[data-widgo-sr]"));
     expect(sr?.body).toMatch(/clip-path:\s*inset\(50%\)/);
   });
+
+  it("keeps the pill's count in the pill's own colour, not the panel's muted grey", () => {
+    const count = rules.find(
+      (r) =>
+        r.selector.includes("[data-widgo-ck-pill]") && r.selector.includes("[data-widgo-ck-count]"),
+    );
+    expect(count?.body).toMatch(/color:\s*inherit/);
+  });
 });

@@ -431,8 +431,10 @@
     0 1px 2px #0000002e,
     0 8px 24px -6px #0000004d;
 }
+/* The pill's own light text, softened; the panel's muted grey is for light surfaces. */
 [data-styled="true"] [data-widgo-ck-pill] [data-widgo-ck-count] {
   font-weight: 500;
+  color: inherit;
   opacity: 0.72;
 }
 [data-styled="true"] [data-widgo-ck-pill] [data-widgo-ck-track] {
