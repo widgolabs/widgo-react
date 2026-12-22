@@ -137,6 +137,18 @@ describe("checklist.css", () => {
     for (const r of strike) expect(r.selector).toContain('[data-done="strike"]');
   });
 
+  it("resets the dialog without outranking the styled panel background", () => {
+    // An element selector adds specificity: `[data-widgo-ck] dialog[...]` beat the background.
+    for (const r of rules) {
+      if (
+        /background:\s*transparent/.test(r.body) &&
+        r.selector.includes("[data-widgo-ck-panel]")
+      ) {
+        expect(r.selector, r.selector).not.toMatch(/(?:^|\s)dialog\[/);
+      }
+    }
+  });
+
   it("hides the screen-reader text visually", () => {
     const sr = rules.find((r) => r.selector.includes("[data-widgo-sr]"));
     expect(sr?.body).toMatch(/clip-path:\s*inset\(50%\)/);
