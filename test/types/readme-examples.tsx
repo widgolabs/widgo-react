@@ -2,6 +2,13 @@
 // When the README changes, change the matching function here; a drifting API fails the build.
 import { useEffect, useState } from "react";
 import { fetchSSE } from "../../src/adapters";
+import {
+  type Consent,
+  ConsentGate,
+  CookieConsent,
+  createConsent,
+  useConsent,
+} from "../../src/consent";
 import { Feedback, type FeedbackResult } from "../../src/feedback";
 import {
   Chat,
@@ -220,5 +227,65 @@ export function ChatAndFeedback({ adapter }: { adapter: ChatAdapter }): React.JS
       <Feedback placement="tab" onSubmit={save} />
       <Feedback placement="popover" position="start" onSubmit={save} />
     </>
+  );
+}
+
+// Consent
+declare const loadAnalytics: () => void;
+declare const gtag: (command: "consent", action: "default" | "update", params: object) => void;
+
+const consent: Consent = createConsent({
+  categories: [
+    { id: "necessary", label: "Necessary", description: "Sign-in and security.", required: true },
+    { id: "analytics", label: "Analytics", description: "Anonymous usage stats." },
+    { id: "marketing", label: "Marketing", description: "Ads on other sites." },
+  ],
+  version: "2026-12",
+});
+
+export function ConsentQuickStart(): React.JSX.Element {
+  if (consent.has("analytics")) loadAnalytics();
+  const state = useConsent(consent);
+  const analytics: boolean = useConsent(consent, "analytics");
+  return (
+    <>
+      <CookieConsent consent={consent} placement="card" trigger="icon" />
+      <ConsentGate
+        consent={consent}
+        category="marketing"
+        fallback={<p>Accept marketing cookies to see this video.</p>}
+      >
+        <iframe title="Launch video" src="https://www.youtube-nocookie.com/embed/xyz" />
+      </ConsentGate>
+      <footer>
+        <button type="button" onClick={() => consent.open()}>
+          Cookie settings
+        </button>
+        {String(state.decided && analytics)}
+      </footer>
+    </>
+  );
+}
+
+export function GoogleConsentMode(): React.JSX.Element {
+  gtag("consent", "default", { analytics_storage: "denied", ad_storage: "denied" });
+  const toGoogle = (on: (id: string) => boolean) => ({
+    analytics_storage: on("analytics") ? "granted" : "denied",
+    ad_storage: on("marketing") ? "granted" : "denied",
+    ad_user_data: on("marketing") ? "granted" : "denied",
+    ad_personalization: on("marketing") ? "granted" : "denied",
+  });
+  if (consent.get().decided) gtag("consent", "update", toGoogle(consent.has));
+  return (
+    <CookieConsent
+      consent={consent}
+      onChange={(record) =>
+        gtag(
+          "consent",
+          "update",
+          toGoogle((id) => record.categories[id] === true),
+        )
+      }
+    />
   );
 }
