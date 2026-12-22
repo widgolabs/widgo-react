@@ -166,7 +166,7 @@
   min-width: 0;
   container-type: inline-size;
 }
-[data-widgo-ck] dialog[data-widgo-ck-panel] {
+[data-widgo-ck] :where(dialog)[data-widgo-ck-panel] {
   position: fixed;
   z-index: var(--widgo-z);
   max-width: none;
@@ -190,14 +190,14 @@
   background: transparent;
 }
 /* Closed and closing: unseen but laid out, so the exit can transition. */
-[data-widgo-ck] dialog[data-widgo-ck-panel]:is(:not([open]), [data-state="closed"]) {
+[data-widgo-ck] :where(dialog)[data-widgo-ck-panel]:is(:not([open]), [data-state="closed"]) {
   visibility: hidden;
   pointer-events: none;
   opacity: 0;
   transform: translateY(8px) scale(0.96);
   filter: blur(4px);
 }
-[data-widgo-ck] dialog[data-widgo-ck-panel][data-state="closed"] {
+[data-widgo-ck] :where(dialog)[data-widgo-ck-panel][data-state="closed"] {
   transition:
     opacity 200ms var(--widgo-ease),
     transform 200ms var(--widgo-ease),
@@ -675,6 +675,15 @@
   text-decoration: none;
   color: var(--widgo-accent-fg);
   background: var(--widgo-accent);
+}
+
+/* Split, side by side: the open step as a card beside its title. */
+@container (min-width: 480px) {
+  [data-styled="true"][data-layout="split"] [data-widgo-ck-step-body]:not([hidden]) {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--widgo-surface);
+  }
 }
 
 /* Glow: the chat's aura, as a soft ring around the card. */
