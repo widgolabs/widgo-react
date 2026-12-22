@@ -360,12 +360,10 @@
   height: 24px;
 }
 [data-widgo-fb][data-styled="true"][data-placement="tab"] [data-widgo-launcher] {
-  padding: 14px 9px;
   /* Rounded toward the page on either edge: a left-edge tab is turned 180deg. */
   border-radius: 10px 0 0 10px;
   font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.01em;
 }
 [data-styled="true"] [data-widgo-fb-panel] {
   border-radius: var(--widgo-radius);
@@ -403,7 +401,8 @@
 
 [data-styled="true"] [data-widgo-fb-header] {
   gap: 10px;
-  padding: 14px 12px 0 18px;
+  padding: 14px 12px 0;
+  padding-inline-start: 18px;
 }
 [data-widgo-fb][data-styled="true"][data-fullscreen] [data-widgo-fb-header] {
   padding-top: 22px;
@@ -437,7 +436,8 @@
 [data-widgo-fb][data-styled="true"][data-placement="banner"] [data-widgo-fb-body] {
   max-width: 720px;
   margin: 0 auto;
-  padding: 14px 56px 14px 18px;
+  padding: 14px 56px;
+  padding-inline-start: 18px;
 }
 [data-styled="true"] [data-widgo-fb-form] {
   gap: 12px;
