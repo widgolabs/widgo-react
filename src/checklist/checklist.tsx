@@ -52,7 +52,7 @@ export function Checklist(props: ChecklistProps): React.JSX.Element | null {
   const floating = placement === "floating";
   const count = checklistProgress(steps);
   const heading = count.complete ? labels.complete : title;
-  const said = fill(labels.progress, count as unknown as Record<string, number>);
+  const said = fill(labels.progress, { done: count.done, total: count.total });
 
   const tracker = useMemo(() => checklistTracker(storageKey), [storageKey]);
   const record = useSyncExternalStore(tracker.subscribe, tracker.getState, server);
