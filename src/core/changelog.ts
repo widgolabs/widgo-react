@@ -24,7 +24,8 @@ export interface ChangelogTracker {
 const DAY = 864e5;
 // Caps keep the stored value small however long the changelog grows.
 const MAX_IDS = 100;
-const BLANK: ChangelogRecord = { seen: [], newest: null, announced: [] };
+/** A first visit: nothing seen or announced; also the server snapshot. */
+export const BLANK: ChangelogRecord = { seen: [], newest: null, announced: [] };
 
 export const timeOf = (date: string | Date): number =>
   typeof date === "string" ? Date.parse(date) : date.getTime();
