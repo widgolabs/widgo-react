@@ -897,7 +897,7 @@ Gzipped, measured by `pnpm size`:
 | `@widgo/react/tools.css`     | 2.1 KB   | 2.5 KB   |
 | `@widgo/react/feedback.css`  | 3.52 KB  | 3.75 KB  |
 | `@widgo/react/consent.css`   | 2.82 KB  | 3 KB     |
-| `@widgo/react/changelog.css` | 3.82 KB  | 4 KB     |
+| `@widgo/react/changelog.css` | 3.84 KB  | 4 KB     |
 
 No runtime dependencies. `react` and `react-dom` are peers.
 
