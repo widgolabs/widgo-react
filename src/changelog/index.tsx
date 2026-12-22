@@ -1,3 +1,4 @@
+export { Changelog } from "./changelog";
 export type {
   ChangelogAnnounce,
   ChangelogEntry,
