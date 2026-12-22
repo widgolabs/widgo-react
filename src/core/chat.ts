@@ -1,6 +1,8 @@
 import { choicesOf, textsOf } from "./chunk";
+import { disclosure } from "./disclosure";
 import { createId } from "./id";
 import { runStream } from "./run";
+import { createStore } from "./store";
 import type {
   Attachment,
   AttachmentStatus,
@@ -63,30 +65,21 @@ const settle = (attachments: Attachment[], status: AttachmentStatus): Attachment
 
 export function createChat(options: CreateChatOptions): Chat {
   const schedule = options.schedule ?? defaultSchedule;
-  let state: ChatState = {
+  const store = createStore<ChatState>({
     open: false,
     expanded: false,
     status: "idle",
     messages: options.initialMessages ? [...options.initialMessages] : [],
     unread: 0,
-  };
-  const listeners = new Set<() => void>();
+  });
+  const { get, set } = store;
   // The only run whose output may touch state. Stop, reset, dispose and a finished
   // run clear it, which silences anything that is still in flight.
   let current: Run | null = null;
-
-  // State is replaced, never mutated, so useSyncExternalStore sees a new reference per change.
-  const set = (patch: Partial<ChatState>): void => {
-    const changed = (Object.keys(patch) as (keyof ChatState)[]).some((k) => patch[k] !== state[k]);
-    if (!changed) return;
-    state = { ...state, ...patch };
-    for (const l of [...listeners]) l();
-  };
-
   // An assistant message reaching "done" while closed is unread; folded into the same commit.
   // One with no visible text has nothing to read, so it neither counts nor pops up.
   const unread = (content: string): Partial<ChatState> =>
-    state.open || content.trim() === "" ? {} : { unread: state.unread + 1 };
+    get().open || content.trim() === "" ? {} : { unread: get().unread + 1 };
 
   const patchMessage = (
     id: string,
@@ -95,7 +88,7 @@ export function createChat(options: CreateChatOptions): Chat {
   ): void => {
     set({
       ...chat,
-      messages: state.messages.map((m) => (m.id === id ? { ...m, ...patch(m) } : m)),
+      messages: get().messages.map((m) => (m.id === id ? { ...m, ...patch(m) } : m)),
     });
   };
 
@@ -126,11 +119,11 @@ export function createChat(options: CreateChatOptions): Chat {
     run.buffer = "";
     current = null;
     if (abort) run.controller.abort();
-    const content = (state.messages.find((m) => m.id === run.assistantId)?.content ?? "") + text;
+    const content = (get().messages.find((m) => m.id === run.assistantId)?.content ?? "") + text;
     // A failed request never accepted the files; a finished or stopped one uploaded them.
     const uploads: AttachmentStatus = patch.status === "error" ? "error" : "done";
     set({
-      messages: state.messages.map((m) => {
+      messages: get().messages.map((m) => {
         if (m.id === run.assistantId) return { ...m, ...patch, content, label: undefined };
         if (m.id === run.userId && m.attachments?.some((a) => a.status === "uploading")) {
           return { ...m, attachments: settle(m.attachments, uploads) };
@@ -145,10 +138,10 @@ export function createChat(options: CreateChatOptions): Chat {
   // The first accepted chunk means the backend took the files; a later failure is the reply's.
   const uploaded = (run: Run): void => {
     if (!run.userId) return;
-    const user = state.messages.find((m) => m.id === run.userId);
+    const user = get().messages.find((m) => m.id === run.userId);
     if (!user?.attachments?.some((a) => a.status === "uploading")) return;
     set({
-      messages: state.messages.map((m) =>
+      messages: get().messages.map((m) =>
         m.id === run.userId && m.attachments
           ? { ...m, attachments: settle(m.attachments, "done") }
           : m,
@@ -238,27 +231,19 @@ export function createChat(options: CreateChatOptions): Chat {
     );
   };
 
-  const canStart = (): boolean => state.status === "idle" || state.status === "error";
+  const canStart = (): boolean => get().status === "idle" || get().status === "error";
 
   return {
-    getState: () => state,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    open: () => set({ open: true, unread: 0 }),
-    close: () => set({ open: false, expanded: false }),
-    toggle: () =>
-      state.open ? set({ open: false, expanded: false }) : set({ open: true, unread: 0 }),
-    expand: (on) => set({ expanded: on ?? !state.expanded }),
+    getState: store.get,
+    subscribe: store.subscribe,
+    ...disclosure(store, { unread: 0 }, { expanded: false }),
+    expand: (on) => set({ expanded: on ?? !get().expanded }),
     push(m) {
       const { options, suggestions, ...rest } = m;
       set({
         ...(m.role === "assistant" ? unread(m.content) : {}),
         messages: [
-          ...state.messages,
+          ...get().messages,
           {
             ...rest,
             ...(options ? { options: optionsOf(options) } : {}),
@@ -271,7 +256,7 @@ export function createChat(options: CreateChatOptions): Chat {
       });
     },
     rate(id, value) {
-      const message = state.messages.find((m) => m.id === id);
+      const message = get().messages.find((m) => m.id === id);
       if (!message || (message.feedback ?? null) === value) return;
       patchMessage(id, () => ({ feedback: value ?? undefined }));
     },
@@ -294,16 +279,16 @@ export function createChat(options: CreateChatOptions): Chat {
         createdAt: Date.now(),
         ...(attachments ? { attachments } : {}),
       };
-      start([...state.messages, user], filesOf(files));
+      start([...get().messages, user], filesOf(files));
     },
     stop() {
       if (current) finish(current, { status: "aborted" }, "idle", true);
     },
     retry() {
       if (!canStart()) return;
-      const last = state.messages.at(-1);
+      const last = get().messages.at(-1);
       if (last?.role !== "assistant") return;
-      const history = state.messages.slice(0, -1);
+      const history = get().messages.slice(0, -1);
       if (history.at(-1)?.role !== "user") return;
       start(history);
     },
