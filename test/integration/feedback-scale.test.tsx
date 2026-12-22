@@ -1,9 +1,9 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultFeedbackLabels } from "../../src/feedback/labels";
 import { ScaleGroup } from "../../src/feedback/scale";
-import type { FeedbackScale } from "../../src/feedback/types";
+import type { FeedbackAnimation, FeedbackScale } from "../../src/feedback/types";
 
 afterEach(cleanup);
 
@@ -12,11 +12,13 @@ function Harness({
   points = 5,
   onChange,
   initial = null,
+  animation,
 }: {
   scale: FeedbackScale;
   points?: number;
   onChange?: (v: number, commit: boolean) => void;
   initial?: number | null;
+  animation?: FeedbackAnimation;
 }) {
   const [value, setValue] = useState<number | null>(initial);
   return (
@@ -28,6 +30,7 @@ function Harness({
         value={value}
         labels={defaultFeedbackLabels}
         labelledBy="q"
+        animation={animation}
         onChange={(v, commit) => {
           setValue(v);
           onChange?.(v, commit);
@@ -152,5 +155,54 @@ describe("ScaleGroup", () => {
       />,
     );
     expect(container.innerHTML).toBe("");
+  });
+
+  describe("press animation", () => {
+    afterEach(() => vi.useRealTimers());
+
+    it("plays on the pressed point, then clears", () => {
+      vi.useFakeTimers();
+      render(<Harness scale="faces" />);
+      const good = screen.getByRole("radio", { name: "Good" });
+      fireEvent.click(good);
+      expect(good.hasAttribute("data-play")).toBe(true);
+      expect(screen.getByRole("radiogroup").hasAttribute("data-play")).toBe(true);
+      act(() => vi.advanceTimersByTime(700));
+      expect(good.hasAttribute("data-play")).toBe(false);
+      expect(screen.getByRole("radiogroup").hasAttribute("data-play")).toBe(false);
+    });
+
+    it("stays still for arrow travel", () => {
+      render(<Harness scale="numbers" />);
+      fireEvent.keyDown(radios()[0] as HTMLElement, { key: "ArrowRight" });
+      expect(document.querySelector("[data-play]")).toBeNull();
+    });
+
+    it("numbers the stars so the fill can cascade", () => {
+      render(<Harness scale="stars" />);
+      expect(radios().map((r) => r.style.getPropertyValue("--i"))).toEqual([
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+      ]);
+    });
+
+    it("adds six particles only for the burst", () => {
+      const { unmount } = render(<Harness scale="thumbs" animation="burst" />);
+      fireEvent.click(screen.getByRole("radio", { name: "Good" }));
+      expect(document.querySelectorAll("[data-widgo-fb-particle]")).toHaveLength(6);
+      unmount();
+      render(<Harness scale="thumbs" animation="pop" />);
+      fireEvent.click(screen.getByRole("radio", { name: "Good" }));
+      expect(document.querySelectorAll("[data-widgo-fb-particle]")).toHaveLength(0);
+    });
+
+    it("never plays with animation none", () => {
+      render(<Harness scale="faces" animation="none" />);
+      fireEvent.click(screen.getByRole("radio", { name: "Good" }));
+      expect(document.querySelector("[data-play]")).toBeNull();
+    });
   });
 });

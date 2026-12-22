@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ScaleGroup } from "./scale";
 import type {
+  FeedbackAnimation,
   FeedbackFollowUp,
   FeedbackLabels,
   FeedbackResult,
@@ -10,6 +11,7 @@ import type {
 
 export type FeedbackFormProps = {
   scale: FeedbackScale;
+  animation?: FeedbackAnimation;
   points: number;
   followUp: FeedbackFollowUp;
   reveal: FeedbackReveal;
@@ -29,6 +31,7 @@ type Status = "idle" | "sending" | "error" | "done";
 /** One rating, one optional follow-up, one thank-you. */
 export function FeedbackForm({
   scale,
+  animation,
   points,
   followUp,
   reveal,
@@ -56,8 +59,10 @@ export function FeedbackForm({
     };
   }, []);
 
-  const hasComment = followUp === "comment" || followUp === "both";
   const hasTags = (followUp === "tags" || followUp === "both") && Boolean(tags?.length);
+  // With no scale and nothing else to give, the comment is the form.
+  const hasComment =
+    followUp === "comment" || followUp === "both" || (scale === "none" && !hasTags);
   const revealed = reveal === "always" || rating !== null || scale === "none";
   const sending = status === "sending";
   const text = comment.trim();
@@ -124,6 +129,7 @@ export function FeedbackForm({
                 value={rating}
                 labels={labels}
                 labelledBy={questionId}
+                animation={animation}
                 onChange={(value, commit) => {
                   setRating(value);
                   if (commit && followUp === "none") submit(value);

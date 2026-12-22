@@ -272,7 +272,13 @@ works:
 | `reveal`    | `always`, `after-rating`                                | `after-rating` |
 | `position`  | `end`, `start` (popover, tab and drawer side)           | `end`          |
 | `surface`   | `solid`, `glow`, `frosted`                              | `solid`        |
+| `animation` | `pop`, `burst`, `bounce`, `none`                        | `pop`          |
 | `theme`     | `light`, `dark`                                         | the OS         |
+
+`animation` is how a pressed point answers: the icon or key pops, bursts
+with six dots, or bounces, and stars fill one after another up to the pick.
+Arrow keys never play it, and reduced motion turns it off. The motion ships
+in `feedback.css`; `motion.css` isn't needed.
 
 `tags` lists the choices of a `tags` or `both` follow-up. `labels` overrides
 any string (title, question, end labels, placeholder, send, thanks, close,
@@ -307,7 +313,16 @@ function RateThisPage() {
 thank-you, then a fresh form the next time they open. `feedback.css` stands
 alone: it declares the chat's tokens with the same defaults, so the two
 widgets look like one family and you can load either sheet without the
-other.
+other. Colours come from the same tokens (see [Theming](#theming)), so one
+rule recolours both:
+
+```css
+[data-widgo-root],
+[data-widgo-fb] {
+  --widgo-accent: #0b5;
+  --widgo-accent-fg: #000;
+}
+```
 
 **Chat and feedback on one page.** Both default to the `end` corner, so a
 popover feedback would sit on the chat launcher. Move one:
@@ -651,19 +666,19 @@ React 18.2 or newer is required.
 
 Gzipped, measured by `pnpm size`:
 
-| Entry                       | Size    | Budget   |
-| --------------------------- | ------- | -------- |
-| `@widgo/react`              | 14.5 KB | 14.75 KB |
-| `@widgo/react/adapters`     | 998 B   | 1 KB     |
-| `@widgo/react/markdown`     | 1.03 KB | 2.5 KB   |
-| `@widgo/react/emoji`        | 4.77 KB | 6 KB     |
-| `@widgo/react/voice`        | 2.02 KB | 3 KB     |
-| `@widgo/react/gif`          | 1.88 KB | 2 KB     |
-| `@widgo/react/feedback`     | 4.6 KB  | 4.75 KB  |
-| `@widgo/react/styles.css`   | 7.67 KB | 7.75 KB  |
-| `@widgo/react/motion.css`   | 758 B   | 1.5 KB   |
-| `@widgo/react/tools.css`    | 2.1 KB  | 2.5 KB   |
-| `@widgo/react/feedback.css` | 3.25 KB | 3.25 KB  |
+| Entry                       | Size     | Budget   |
+| --------------------------- | -------- | -------- |
+| `@widgo/react`              | 14.52 KB | 14.75 KB |
+| `@widgo/react/adapters`     | 998 B    | 1 KB     |
+| `@widgo/react/markdown`     | 1.03 KB  | 2.5 KB   |
+| `@widgo/react/emoji`        | 4.77 KB  | 6 KB     |
+| `@widgo/react/voice`        | 2.02 KB  | 3 KB     |
+| `@widgo/react/gif`          | 1.88 KB  | 2 KB     |
+| `@widgo/react/feedback`     | 4.63 KB  | 4.75 KB  |
+| `@widgo/react/styles.css`   | 7.67 KB  | 7.75 KB  |
+| `@widgo/react/motion.css`   | 758 B    | 1.5 KB   |
+| `@widgo/react/tools.css`    | 2.1 KB   | 2.5 KB   |
+| `@widgo/react/feedback.css` | 3.52 KB  | 3.75 KB  |
 
 No runtime dependencies. `react` and `react-dom` are peers.
 

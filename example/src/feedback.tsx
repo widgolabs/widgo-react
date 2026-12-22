@@ -4,7 +4,7 @@ import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 
 // Development switches: ?placement=, ?scale=, ?points=, ?followUp=, ?reveal=, ?position=start,
-// ?surface=, ?theme=, ?dir=rtl, ?open (starts open), ?fail (the first send rejects) and ?slow
+// ?animation=, ?surface=, ?theme=, ?dir=rtl, ?open (starts open), ?fail (the first send rejects) and ?slow
 // (sends take 800ms).
 // Without ?placement the page shows an inline card, a popover and a modal opened by a button.
 const params = new URLSearchParams(location.search);
@@ -22,6 +22,7 @@ const common = {
   reveal: one("reveal", ["always", "after-rating"] as const),
   position: one("position", ["end", "start"] as const),
   surface: one("surface", ["solid", "glow", "frosted"] as const),
+  animation: one("animation", ["pop", "burst", "bounce", "none"] as const),
   theme: one("theme", ["light", "dark"] as const),
   tags: ["Waiting time", "Staff", "Cleanliness", "Parking"],
 };

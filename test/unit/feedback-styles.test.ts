@@ -97,4 +97,21 @@ describe("feedback.css", () => {
       /color-scheme:\s*light/,
     );
   });
+
+  it("keeps the picked number readable under the pointer", () => {
+    // The picked key's text must outrank the generic picked-hover colour, or it goes accent on accent.
+    const key = rules.find(
+      (r) => r.selector.includes('scale="numbers"') && r.selector.includes('aria-checked="true"'),
+    );
+    expect(key?.body).toMatch(/color:\s*var\(--widgo-accent-fg\)/);
+    expect(key?.selector).toMatch(/:hover/);
+  });
+
+  it("ships its own press keyframes, separate from the chat's", () => {
+    for (const name of ["pop", "burst", "bounce"]) {
+      expect(code).toContain(`[data-widgo-fb][data-animation="${name}"]`);
+      expect(code).toMatch(new RegExp(`@keyframes widgo-fb-${name}\\b`));
+    }
+    expect(code).not.toMatch(/@keyframes widgo-feedback-/);
+  });
 });

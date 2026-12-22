@@ -105,6 +105,17 @@ describe("FeedbackForm", () => {
     expect(onSubmit).toHaveBeenCalledWith({ scale: "none", rating: null, comment: "Just this" });
   });
 
+  it("falls back to a comment when there is no scale and nothing else to give", () => {
+    const onSubmit = mount({ scale: "none", followUp: "none" });
+    expect(send().disabled).toBe(true);
+    fireEvent.change(comment(), { target: { value: "Hi" } });
+    fireEvent.click(send());
+    expect(onSubmit).toHaveBeenCalledWith({ scale: "none", rating: null, comment: "Hi" });
+    cleanup();
+    mount({ scale: "none", followUp: "tags", tags: [] });
+    expect(comment()).toBeTruthy();
+  });
+
   it("shows a sending state, then an error that keeps the input, then thanks on retry", async () => {
     let reject!: (e: Error) => void;
     let resolve!: () => void;

@@ -500,12 +500,70 @@
   color: var(--widgo-fg);
   box-shadow: inset 0 0 0 1px var(--widgo-border);
 }
+/* :is(*, :hover) lifts the key above the picked-hover colour, which would turn it accent on accent. */
 [data-styled="true"]
   :is([data-widgo-fb-scale="numbers"], [data-widgo-fb-scale="nps"])
-  [data-widgo-fb-point][aria-checked="true"] {
+  [data-widgo-fb-point][aria-checked="true"]:is(*, :hover) {
   color: var(--widgo-accent-fg);
   background: var(--widgo-accent);
   box-shadow: none;
+}
+/* A press answers once: the root names the keyframe, the pressed point (and the stars filled up to
+   it, one after another) play it. `scale` composes with the :active transform. */
+[data-widgo-fb][data-animation="pop"] {
+  --widgo-fb-anim: widgo-fb-pop;
+}
+[data-widgo-fb][data-animation="burst"] {
+  --widgo-fb-anim: widgo-fb-burst;
+}
+[data-widgo-fb][data-animation="bounce"] {
+  --widgo-fb-anim: widgo-fb-bounce;
+}
+[data-styled="true"]
+  :is([data-widgo-fb-point][data-play], [data-widgo-fb-scale="stars"][data-play] [data-filled]) {
+  position: relative;
+  animation: var(--widgo-fb-anim) 300ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i, 0) * 40ms);
+}
+[data-styled="true"] [data-widgo-fb-particle] {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--widgo-accent);
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(calc(var(--n) * 60deg)) translateY(-8px);
+  animation: widgo-fb-spark 450ms ease-out forwards;
+}
+@keyframes widgo-fb-pop {
+  40% {
+    scale: 1.25;
+  }
+}
+@keyframes widgo-fb-burst {
+  35% {
+    scale: 1.3;
+  }
+  70% {
+    scale: 0.95;
+  }
+}
+@keyframes widgo-fb-bounce {
+  30% {
+    scale: 0.9;
+    rotate: -8deg;
+  }
+  65% {
+    scale: 1.12;
+    rotate: 6deg;
+  }
+}
+@keyframes widgo-fb-spark {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(calc(var(--n) * 60deg)) translateY(-26px) scale(0.4);
+  }
 }
 [data-styled="true"] [data-widgo-fb-ends] {
   margin-top: -6px;
@@ -648,6 +706,9 @@
     filter: none !important;
     /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
     animation: none !important;
+  }
+  [data-widgo-fb] [data-widgo-fb-particle] {
+    display: none;
   }
   /* The sheet and drawer can't slide, so a closed one fades out instead. */
   [data-widgo-fb] dialog[data-widgo-fb-panel]:is(:not([open]), [data-state="closed"]) {

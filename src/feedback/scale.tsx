@@ -1,8 +1,8 @@
-import type { KeyboardEvent } from "react";
+import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Icon, THUMB_DOWN, THUMB_UP } from "../react/icons";
 import { FACES, STAR } from "./faces";
 import { pointNames } from "./labels";
-import type { FeedbackLabels, FeedbackScale } from "./types";
+import type { FeedbackAnimation, FeedbackLabels, FeedbackScale } from "./types";
 
 export type ScaleGroupProps = {
   scale: FeedbackScale;
@@ -10,6 +10,7 @@ export type ScaleGroupProps = {
   value: number | null;
   labels: FeedbackLabels;
   labelledBy: string;
+  animation?: FeedbackAnimation;
   /** `commit` is false for arrow-key travel, so a scale that submits on rating waits for a press. */
   onChange(value: number, commit: boolean): void;
 };
@@ -23,8 +24,13 @@ export function ScaleGroup({
   value,
   labels,
   labelledBy,
+  animation = "pop",
   onChange,
 }: ScaleGroupProps): React.JSX.Element | null {
+  // Only a press plays, never arrow travel; the value marks the point that answers.
+  const [play, setPlay] = useState<number | null>(null);
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const all = pointNames(scale, points, labels);
   if (all.length === 0) return null;
   const checked = all.findIndex((p) => p.value === value);
@@ -60,6 +66,7 @@ export function ScaleGroup({
         aria-labelledby={labelledBy}
         data-widgo-fb-scale={scale}
         data-points={all.length}
+        data-play={play === null ? undefined : ""}
         onKeyDown={onKeyDown}
       >
         {all.map((p, i) => (
@@ -73,7 +80,17 @@ export function ScaleGroup({
             tabIndex={i === Math.max(checked, 0) ? 0 : -1}
             data-widgo-fb-point=""
             data-filled={scale === "stars" && i <= checked ? "" : undefined}
-            onClick={() => onChange(p.value, true)}
+            data-play={play === p.value ? "" : undefined}
+            // Stars carry their index so the fill cascades up to the pick.
+            style={scale === "stars" ? ({ "--i": i } as CSSProperties) : undefined}
+            onClick={() => {
+              if (animation !== "none") {
+                setPlay(p.value);
+                clearTimeout(timer.current);
+                timer.current = window.setTimeout(() => setPlay(null), 600);
+              }
+              onChange(p.value, true);
+            }}
           >
             {scale === "thumbs" ? (
               <Icon d={i ? THUMB_UP : THUMB_DOWN} />
@@ -84,6 +101,16 @@ export function ScaleGroup({
             ) : (
               p.value
             )}
+            {animation === "burst" &&
+              play === p.value &&
+              [0, 1, 2, 3, 4, 5].map((n) => (
+                <i
+                  key={n}
+                  data-widgo-fb-particle=""
+                  style={{ "--n": n } as CSSProperties}
+                  aria-hidden="true"
+                />
+              ))}
           </button>
         ))}
       </div>

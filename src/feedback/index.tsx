@@ -1,5 +1,6 @@
 export { Feedback } from "./feedback";
 export type {
+  FeedbackAnimation,
   FeedbackFollowUp,
   FeedbackLabels,
   FeedbackPlacement,

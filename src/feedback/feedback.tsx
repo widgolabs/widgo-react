@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { createDisclosure, type DisclosureState } from "../core/disclosure";
+import { createDisclosure, selectOpen } from "../core/disclosure";
 import { Icon, XIcon } from "../react/icons";
 import { ActionButton } from "../react/shared/button";
 import {
@@ -18,8 +18,6 @@ import { FeedbackForm } from "./form";
 import { defaultFeedbackLabels } from "./labels";
 import type { FeedbackProps } from "./types";
 
-const selectOpen = (s: DisclosureState) => s.open;
-
 // The first thing worth focusing when a panel opens: the scale, else the comment, else thanks.
 const FIRST = "[role=radio][tabindex='0'],[data-widgo-fb-comment],[data-widgo-fb-thanks]";
 
@@ -34,6 +32,7 @@ export function Feedback(props: FeedbackProps): React.JSX.Element {
     tags,
     position = "end",
     surface = "solid",
+    animation = "pop",
     theme,
     open: controlled,
     defaultOpen,
@@ -152,6 +151,7 @@ export function Feedback(props: FeedbackProps): React.JSX.Element {
       <FeedbackForm
         key={round}
         scale={scale}
+        animation={animation}
         points={points}
         followUp={followUp}
         reveal={reveal}
@@ -178,6 +178,7 @@ export function Feedback(props: FeedbackProps): React.JSX.Element {
         data-placement={placement}
         data-position={position}
         data-surface={surface}
+        data-animation={animation}
         data-theme={theme}
         data-state={open ? "open" : "closed"}
         data-fullscreen={fullscreen ? "" : undefined}
@@ -204,13 +205,14 @@ export function Feedback(props: FeedbackProps): React.JSX.Element {
             onClick={(e) => {
               // A modal's backdrop is the dialog itself, but so is its own empty space (a tall
               // drawer under a short form): only a click outside the box is a backdrop click.
+              if (e.target !== e.currentTarget || !(fullscreen || !hasLauncher)) return;
               const r = e.currentTarget.getBoundingClientRect();
-              const outside =
+              if (
                 e.clientX < r.left ||
                 e.clientX > r.right ||
                 e.clientY < r.top ||
-                e.clientY > r.bottom;
-              if (e.target === e.currentTarget && outside && (fullscreen || !hasLauncher)) {
+                e.clientY > r.bottom
+              ) {
                 setOpen(false);
               }
             }}

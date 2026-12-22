@@ -86,6 +86,13 @@ describe("Feedback inline", () => {
     expect(root().getAttribute("data-styled")).toBe("false");
     expect(root().className).toBe("mine");
   });
+
+  it("exposes the press animation on the root and defaults to pop", () => {
+    const { unmount, root } = mount();
+    expect(root().getAttribute("data-animation")).toBe("pop");
+    unmount();
+    expect(mount({ animation: "bounce" }).root().getAttribute("data-animation")).toBe("bounce");
+  });
 });
 
 describe("Feedback popover", () => {

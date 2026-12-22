@@ -71,7 +71,7 @@
   {
     "name": "feedback.css",
     "path": "dist/feedback.css",
-    "limit": "3.25 KB",
+    "limit": "3.75 KB",
     "rolldown": false,
     "gzip": true
   }

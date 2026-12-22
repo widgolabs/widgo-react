@@ -45,6 +45,29 @@ test.describe("feedback", () => {
     expect(await results(page)).toEqual([{ scale: "numbers", rating: 3 }]);
   });
 
+  test("numbers: the picked key stays readable under the pointer", async ({ page, isMobile }) => {
+    test.skip(isMobile, "hover is a pointer concern");
+    await page.goto("/feedback.html?placement=inline&scale=numbers");
+    const key = page.getByRole("radio", { name: "4", exact: true });
+    await key.click();
+    await key.hover();
+    const [color, background] = await key.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return [s.color, s.backgroundColor];
+    });
+    expect(color).not.toBe(background);
+  });
+
+  test("a press plays the chosen animation, then settles", async ({ page }) => {
+    await page.goto("/feedback.html?placement=inline&scale=thumbs&animation=burst");
+    const good = page.getByRole("radio", { name: "Good" });
+    await good.click();
+    await expect(good).toHaveAttribute("data-play", "");
+    expect(await good.evaluate((el) => getComputedStyle(el).animationName)).toBe("widgo-fb-burst");
+    await expect(good.locator("[data-widgo-fb-particle]")).toHaveCount(6);
+    await expect(good).not.toHaveAttribute("data-play");
+  });
+
   test("popover: opens from the launcher, sends, and Esc closes it", async ({ page, isMobile }) => {
     await page.goto("/feedback.html?placement=popover&followUp=tags");
     const launcher = page.getByRole("button", { name: "Give feedback" });

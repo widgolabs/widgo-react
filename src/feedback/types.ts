@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import type { Surface } from "../react/context";
+import type { FeedbackAnimation, Surface } from "../react/context";
+
+export type { FeedbackAnimation };
 
 export type FeedbackPlacement = "inline" | "popover" | "modal" | "drawer" | "banner" | "tab";
 
@@ -66,6 +68,8 @@ export type FeedbackProps = {
   /** The corner or edge of popover, tab and drawer. Default `end`. */
   position?: "end" | "start";
   surface?: Surface;
+  /** How a pressed point answers. Default `pop`; the motion lives in feedback.css. */
+  animation?: FeedbackAnimation;
   /** Forces a colour scheme; without it the widget follows the OS. */
   theme?: "light" | "dark";
   /** Controlled open state of the floating placements. */

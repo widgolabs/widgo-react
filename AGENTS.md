@@ -29,7 +29,7 @@ Change behaviour only by changing the spec first, in the same PR.
    | `styles.css`   | 7.75 KB  |
    | `motion.css`   | 1.5 KB   |
    | `tools.css`    | 2.5 KB   |
-   | `feedback.css` | 3.25 KB  |
+   | `feedback.css` | 3.75 KB  |
 
 2. **Zero runtime dependencies.** `react` and `react-dom` are peers only.
    Adding to `dependencies` requires an owner decision.
