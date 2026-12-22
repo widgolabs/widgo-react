@@ -78,10 +78,13 @@ test.describe("feedback", () => {
     await expect(page.locator("[data-widgo-fb]")).toHaveAttribute("data-fullscreen", "");
     await expect(panel(page)).toHaveAttribute("data-state", "open");
     const viewport = page.viewportSize();
+    if (!viewport) throw new Error("no viewport");
+    // Polled: the sheet is still settling when its state turns open.
+    await expect
+      .poll(async () => Math.round((await panel(page).boundingBox())?.width ?? 0))
+      .toBe(viewport.width);
     const box = await panel(page).boundingBox();
-    if (!viewport || !box) throw new Error("no geometry");
-    expect(Math.round(box.width)).toBe(viewport.width);
-    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(viewport.height + 1);
   });
 
   test("modal: the host opens it, Esc closes it and focus goes back", async ({
