@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { unreadIds } from "../core/changelog";
 import { createDisclosure, selectOpen } from "../core/disclosure";
 import { Icon, XIcon } from "../react/icons";
 import { ActionButton } from "../react/shared/button";
@@ -14,9 +15,10 @@ import {
 import { DisclosureContext, type DisclosureContextValue } from "../react/shared/disclosure-context";
 import { Launcher } from "../react/shared/launcher";
 import { useStore } from "../react/shared/use-store";
+import { Announcement } from "./announce";
 import { EntryList, safeUrl, sortEntries } from "./entries";
 import { defaultChangelogLabels } from "./labels";
-import type { ChangelogProps } from "./types";
+import type { ChangelogEntry, ChangelogProps } from "./types";
 import { useUnread } from "./use-changelog";
 
 const MEGAPHONE = "m3 11 18-5v12L3 14v-3ZM11.6 16.8a3 3 0 1 1-5.8-1.6";
@@ -29,6 +31,7 @@ export function Changelog(props: ChangelogProps): React.JSX.Element {
     placement = "popover",
     layout = "timeline",
     launcher = "icon",
+    announce = "none",
     position = "end",
     storageKey,
     unreadDays,
@@ -104,6 +107,28 @@ export function Changelog(props: ChangelogProps): React.JSX.Element {
     }),
     [store, setOpen, ids, labels.close, name, count, tab],
   );
+
+  // Announces the newest unread entry once, on mount, and only where storage can remember it:
+  // without storage it would come back on every page load.
+  const [announcing, setAnnouncing] = useState<{ entry: ChangelogEntry; leaving: boolean } | null>(
+    null,
+  );
+  const picked = useRef(false);
+  useEffect(() => {
+    if (picked.current || announce === "none") return;
+    picked.current = true;
+    if (!tracker.persistent() || store.getState().open) return;
+    const record = tracker.getState();
+    const [newest] = unreadIds(sorted, record, unreadDays);
+    if (!newest || record.announced.includes(newest)) return;
+    // Marked as it shows, not on dismiss: leaving the page with it open still counts as shown.
+    tracker.markAnnounced(newest);
+    setAnnouncing({ entry: sorted.find((e) => e.id === newest) as ChangelogEntry, leaving: false });
+  }, [announce, tracker, store, sorted, unreadDays]);
+  const [handlers] = useState(() => ({
+    dismiss: () => setAnnouncing((a) => a && { ...a, leaving: true }),
+    removed: () => setAnnouncing(null),
+  }));
 
   const [fullscreen, setFullscreen] = useState(false);
   const [shown, setShown] = useState(false);
@@ -233,6 +258,25 @@ export function Changelog(props: ChangelogProps): React.JSX.Element {
             </div>
           )}
         </dialog>
+        {announcing && (
+          <Announcement
+            mode={announce === "spotlight" ? "spotlight" : "toast"}
+            entry={announcing.entry}
+            leaving={announcing.leaving || open}
+            labels={labels}
+            locale={locale}
+            launcherRef={launcherRef}
+            onView={() => {
+              handlers.dismiss();
+              setOpen(true);
+            }}
+            onDismiss={handlers.dismiss}
+            onRemoved={handlers.removed}
+          />
+        )}
+        <div data-widgo-sr="" aria-live="polite">
+          {announce === "toast" && announcing && !announcing.leaving && announcing.entry.title}
+        </div>
       </div>
     </DisclosureContext.Provider>
   );
