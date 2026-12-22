@@ -4,21 +4,18 @@ import {
   forwardRef,
   type HTMLAttributes,
   type KeyboardEvent,
-  type MouseEvent,
   type ReactNode,
-  type Ref,
   type RefAttributes,
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
 } from "react";
 import type { Chat as ChatStore } from "../core/types";
-import { safeUrl } from "../core/url";
+import { Pressable } from "./actions";
 import { useChatContext } from "./context";
 import { Icon } from "./icons";
-import { composeRefs } from "./slot";
+import { useComposedRefs } from "./slot";
 
 /** One host-supplied entry in the header menu. */
 export type MenuItem = {
@@ -61,30 +58,8 @@ export const MenuTrigger: ForwardRefExoticComponent<
 
 /** One menu row: an allowlisted link, otherwise a button; omitted when it can do nothing. */
 export const MenuItemPart: ForwardRefExoticComponent<MenuItemProps & RefAttributes<HTMLElement>> =
-  forwardRef<HTMLElement, MenuItemProps>(function MenuItemPart(
-    { href, onSelect, onClick, children, ...rest },
-    ref,
-  ) {
-    const { chat } = useChatContext();
-    const safe = href ? safeUrl(href) : null;
-    if (href && !safe && !onSelect) return null;
-    const common = {
-      ...rest,
-      "data-widgo-menuitem": "",
-      onClick: (e: MouseEvent<HTMLElement>) => {
-        onClick?.(e);
-        if (!e.defaultPrevented) onSelect?.(chat);
-      },
-    };
-    return safe ? (
-      <a {...common} ref={ref as Ref<HTMLAnchorElement>} role="menuitem" href={safe}>
-        {children}
-      </a>
-    ) : (
-      <button {...common} ref={ref as Ref<HTMLButtonElement>} type="button" role="menuitem">
-        {children}
-      </button>
-    );
+  forwardRef<HTMLElement, MenuItemProps>(function MenuItemPart(props, ref) {
+    return <Pressable {...props} ref={ref} data-widgo-menuitem="" role="menuitem" />;
   });
 
 /**
@@ -102,7 +77,7 @@ export const Menu: ForwardRefExoticComponent<MenuProps & RefAttributes<HTMLDivEl
     const anchor = useRef<HTMLDivElement | null>(null);
     const trigger = useRef<HTMLButtonElement | null>(null);
     const popup = useRef<HTMLDivElement | null>(null);
-    const composed = useMemo(() => composeRefs(ref, anchor), [ref]);
+    const composed = useComposedRefs(ref, anchor);
 
     const close = (focusTrigger: boolean): void => {
       setOpen(false);

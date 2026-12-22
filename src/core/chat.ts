@@ -1,4 +1,5 @@
 import { choicesOf, textsOf } from "./chunk";
+import { disclosure } from "./disclosure";
 import { createId } from "./id";
 import { runStream } from "./run";
 import type {
@@ -248,10 +249,7 @@ export function createChat(options: CreateChatOptions): Chat {
         listeners.delete(listener);
       };
     },
-    open: () => set({ open: true, unread: 0 }),
-    close: () => set({ open: false, expanded: false }),
-    toggle: () =>
-      state.open ? set({ open: false, expanded: false }) : set({ open: true, unread: 0 }),
+    ...disclosure(() => state, set, { unread: 0 }, { expanded: false }),
     expand: (on) => set({ expanded: on ?? !state.expanded }),
     push(m) {
       const { options, suggestions, ...rest } = m;

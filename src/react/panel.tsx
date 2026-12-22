@@ -4,40 +4,28 @@ import {
   forwardRef,
   type RefAttributes,
   useEffect,
-  useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
 import type { ChatState } from "../core/types";
 import { Announcer } from "./announcer";
 import { useChatContext } from "./context";
-import { composeRefs } from "./slot";
-import { isZeroDuration } from "./transition";
+import {
+  afterTransition,
+  closeDialog,
+  isEscape,
+  matches,
+  nextFrame,
+  showDialog,
+  useIsoLayoutEffect,
+} from "./shared/dialog";
+import { useComposedRefs } from "./slot";
 import { useChat } from "./use-chat";
 
 // No `open`: the store drives the dialog, and an `open` attribute makes `showModal()` throw.
 export type PanelProps = Omit<DialogHTMLAttributes<HTMLDialogElement>, "open">;
 
 const selectOpen = (s: ChatState) => s.open;
-// Layout timing so the "was focus inside?" check runs before the browser blurs the now-inert panel.
-const useIsoLayoutEffect = typeof document === "undefined" ? useEffect : useLayoutEffect;
-const CLOSE_FALLBACK_MS = 400;
-
-const matches = (query: string): boolean =>
-  typeof matchMedia === "function" && matchMedia(query).matches;
-
-// jsdom has no dialog methods; fall back to the attribute so host test suites don't throw.
-function showDialog(dialog: HTMLDialogElement, modal: boolean): void {
-  const method = modal ? dialog.showModal : dialog.show;
-  if (typeof method === "function") method.call(dialog);
-  else dialog.setAttribute("open", "");
-}
-
-function closeDialog(dialog: HTMLDialogElement): void {
-  if (typeof dialog.close === "function") dialog.close();
-  else dialog.removeAttribute("open");
-}
 
 /**
  * The chat window: a `<dialog>` that is always mounted so its scroll position and draft survive.
@@ -53,7 +41,7 @@ export const Panel: ForwardRefExoticComponent<PanelProps & RefAttributes<HTMLDia
     const { chat, ids, launcherRef, setFullscreen, fullscreen, mobile } = useChatContext();
     const open = useChat(chat, selectOpen);
     const panelRef = useRef<HTMLDialogElement | null>(null);
-    const composed = useMemo(() => composeRefs(ref, panelRef), [ref]);
+    const composed = useComposedRefs(ref, panelRef);
     const [shown, setShown] = useState(false);
 
     // The page must stop scrolling (iOS puts a top-layer dialog above the visible area when the
@@ -110,8 +98,7 @@ export const Panel: ForwardRefExoticComponent<PanelProps & RefAttributes<HTMLDia
         setFullscreen(fullscreen);
         showDialog(panel, fullscreen);
         // A frame later, so CSS sees the closed state first and transitions from it.
-        const frame = requestAnimationFrame(() => setShown(true));
-        return () => cancelAnimationFrame(frame);
+        return nextFrame(() => setShown(true));
       }
 
       setShown(false);
@@ -119,8 +106,7 @@ export const Panel: ForwardRefExoticComponent<PanelProps & RefAttributes<HTMLDia
       // Works at once for the non-modal panel; a modal one keeps the page inert until close().
       if (restore) launcherRef.current?.focus();
 
-      const finish = () => {
-        stop();
+      return afterTransition(panel, () => {
         closeDialog(panel);
         // Kept through the close transition so the fullscreen styles don't jump mid-animation.
         setFullscreen(false);
@@ -129,18 +115,7 @@ export const Panel: ForwardRefExoticComponent<PanelProps & RefAttributes<HTMLDia
         if (restore && (!active || active === document.body || panel.contains(active))) {
           launcherRef.current?.focus();
         }
-      };
-      const onEnd = (e: Event) => {
-        if (e.target === panel) finish();
-      };
-      const timer = setTimeout(finish, CLOSE_FALLBACK_MS);
-      panel.addEventListener("transitionend", onEnd);
-      const stop = () => {
-        clearTimeout(timer);
-        panel.removeEventListener("transitionend", onEnd);
-      };
-      if (getComputedStyle(panel).transitionDuration.split(",").every(isZeroDuration)) finish();
-      return stop;
+      });
     }, [open, launcherRef, setFullscreen]);
 
     // Not in the open effect above: until `shown` flips, data-state is still "closed" and the
@@ -167,7 +142,7 @@ export const Panel: ForwardRefExoticComponent<PanelProps & RefAttributes<HTMLDia
         onKeyDown={(e) => {
           onKeyDown?.(e);
           // The handler sits on the panel, so Esc on the host page never reaches it.
-          if (e.defaultPrevented || e.key !== "Escape" || e.nativeEvent.isComposing) return;
+          if (e.defaultPrevented || !isEscape(e)) return;
           e.preventDefault();
           if (chat.getState().expanded) chat.expand(false);
           else chat.close();

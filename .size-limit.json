@@ -41,6 +41,13 @@
     "gzip": true
   },
   {
+    "name": "feedback",
+    "path": "dist/feedback/index.js",
+    "limit": "4.75 KB",
+    "ignore": ["react", "react-dom"],
+    "gzip": true
+  },
+  {
     "name": "styles.css",
     "path": "dist/styles.css",
     "limit": "7.75 KB",
@@ -58,6 +65,13 @@
     "name": "tools.css",
     "path": "dist/tools.css",
     "limit": "2.5 KB",
+    "rolldown": false,
+    "gzip": true
+  },
+  {
+    "name": "feedback.css",
+    "path": "dist/feedback.css",
+    "limit": "3.75 KB",
     "rolldown": false,
     "gzip": true
   }

@@ -1,6 +1,7 @@
 # @widgo/react
 
-A tiny, backend-agnostic chat widget for React.
+Tiny, backend-agnostic React widgets: a chat and a feedback widget. One import per
+widget, shared tokens and conventions, zero runtime dependencies.
 
 ```sh
 npm i @widgo/react
@@ -233,6 +234,105 @@ ready-made attachment through `sendAttachment`, so `chat.send` accepts an
 A custom tool can reach the composer with `useComposer()`: `insert` writes at
 the caret, `addFiles` goes through the composer's own filter, and
 `sendAttachment` sends media without an upload.
+
+## Feedback
+
+A rating, an optional follow-up and a thank-you, in its own entry so the chat
+never loads it:
+
+```tsx
+import { Feedback } from "@widgo/react/feedback";
+import "@widgo/react/feedback.css";
+
+<Feedback
+  placement="popover"
+  scale="faces"
+  followUp="comment"
+  onSubmit={async (result) => {
+    const res = await fetch("/api/feedback", { method: "POST", body: JSON.stringify(result) });
+    if (!res.ok) throw new Error("Feedback failed"); // shows the error line
+  }}
+/>;
+```
+
+`onSubmit` gets `{ scale, rating, comment?, tags? }`. Return a promise to show
+a sending state; if it rejects, the form comes back with an error line and
+keeps what was typed. There is no backend, storage or analytics in the
+widget: the result is yours to send.
+
+Every visual choice is a prop with a small fixed set of values, and any mix
+works:
+
+| Prop        | Values                                                  | Default        |
+| ----------- | ------------------------------------------------------- | -------------- |
+| `placement` | `inline`, `popover`, `modal`, `drawer`, `banner`, `tab` | `inline`       |
+| `scale`     | `thumbs`, `faces`, `stars`, `numbers`, `nps`, `none`    | `thumbs`       |
+| `points`    | `faces`: 3 or 5; `numbers`: 5 or 7                      | 5              |
+| `followUp`  | `comment`, `tags`, `both`, `none`                       | `comment`      |
+| `reveal`    | `always`, `after-rating`                                | `after-rating` |
+| `position`  | `end`, `start` (popover, tab and drawer side)           | `end`          |
+| `surface`   | `solid`, `glow`, `frosted`                              | `solid`        |
+| `animation` | `pop`, `burst`, `bounce`, `none`                        | `pop`          |
+| `theme`     | `light`, `dark`                                         | the OS         |
+
+`animation` is how a pressed point answers: the icon or key pops, bursts
+with six dots, or bounces, and stars fill one after another up to the pick.
+Arrow keys never play it, and reduced motion turns it off. The motion ships
+in `feedback.css`; `motion.css` isn't needed.
+
+`tags` lists the choices of a `tags` or `both` follow-up. `labels` overrides
+any string (title, question, end labels, placeholder, send, thanks, close,
+point names); the defaults are neutral English. `thanks` replaces the
+thank-you body, and `children` render above the send button, for a consent
+checkbox or a screenshot picker. `modal` and `drawer` have no launcher: open
+them with `open` and `onOpenChange`:
+
+```tsx
+function RateThisPage() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Rate this page
+      </button>
+      <Feedback
+        placement="modal"
+        scale="nps"
+        followUp="tags"
+        tags={["Content", "Speed", "Design"]}
+        open={open}
+        onOpenChange={setOpen}
+        onSubmit={save}
+      />
+    </>
+  );
+}
+```
+
+`inline` keeps its thank-you card. The floating placements show the
+thank-you, then a fresh form the next time they open. `feedback.css` stands
+alone: it declares the chat's tokens with the same defaults, so the two
+widgets look like one family and you can load either sheet without the
+other. Colours come from the same tokens (see [Theming](#theming)), so one
+rule recolours both:
+
+```css
+[data-widgo-root],
+[data-widgo-fb] {
+  --widgo-accent: #0b5;
+  --widgo-accent-fg: #000;
+}
+```
+
+**Chat and feedback on one page.** Both default to the `end` corner, so a
+popover feedback would sit on the chat launcher. Move one:
+
+```tsx
+<ChatWidget adapter={adapter} />
+<Feedback placement="tab" onSubmit={save} />
+{/* or */}
+<Feedback placement="popover" position="start" onSubmit={save} />
+```
 
 ## Compose your own
 
@@ -566,17 +666,19 @@ React 18.2 or newer is required.
 
 Gzipped, measured by `pnpm size`:
 
-| Entry                     | Size     | Budget  |
-| ------------------------- | -------- | ------- |
-| `@widgo/react`            | 14.48 KB | 14.5 KB |
-| `@widgo/react/adapters`   | 998 B    | 1 KB    |
-| `@widgo/react/markdown`   | 1.03 KB  | 2.5 KB  |
-| `@widgo/react/emoji`      | 4.76 KB  | 6 KB    |
-| `@widgo/react/voice`      | 2.01 KB  | 3 KB    |
-| `@widgo/react/gif`        | 1.88 KB  | 2 KB    |
-| `@widgo/react/styles.css` | 7.67 KB  | 7.75 KB |
-| `@widgo/react/motion.css` | 758 B    | 1.5 KB  |
-| `@widgo/react/tools.css`  | 2.1 KB   | 2.5 KB  |
+| Entry                       | Size     | Budget   |
+| --------------------------- | -------- | -------- |
+| `@widgo/react`              | 14.52 KB | 14.75 KB |
+| `@widgo/react/adapters`     | 998 B    | 1 KB     |
+| `@widgo/react/markdown`     | 1.03 KB  | 2.5 KB   |
+| `@widgo/react/emoji`        | 4.77 KB  | 6 KB     |
+| `@widgo/react/voice`        | 2.02 KB  | 3 KB     |
+| `@widgo/react/gif`          | 1.88 KB  | 2 KB     |
+| `@widgo/react/feedback`     | 4.63 KB  | 4.75 KB  |
+| `@widgo/react/styles.css`   | 7.67 KB  | 7.75 KB  |
+| `@widgo/react/motion.css`   | 758 B    | 1.5 KB   |
+| `@widgo/react/tools.css`    | 2.1 KB   | 2.5 KB   |
+| `@widgo/react/feedback.css` | 3.52 KB  | 3.75 KB  |
 
 No runtime dependencies. `react` and `react-dom` are peers.
 

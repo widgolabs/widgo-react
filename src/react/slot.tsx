@@ -7,21 +7,12 @@ import {
   type ReactNode,
   type Ref,
   type RefAttributes,
-  useMemo,
 } from "react";
+import { useComposedRefs } from "./shared/refs";
 
 type AnyProps = Record<string, unknown>;
 
-function setRef<T>(ref: Ref<T> | undefined, node: T | null): void {
-  if (typeof ref === "function") ref(node);
-  else if (ref) (ref as { current: T | null }).current = node;
-}
-
-export function composeRefs<T>(...refs: (Ref<T> | undefined)[]): (node: T | null) => void {
-  return (node) => {
-    for (const r of refs) setRef(r, node);
-  };
-}
+export { composeRefs, useComposedRefs } from "./shared/refs";
 
 function mergeProps(slot: AnyProps, child: AnyProps): AnyProps {
   const merged: AnyProps = { ...slot, ...child };
@@ -58,7 +49,7 @@ export const Slot: ForwardRefExoticComponent<SlotProps & RefAttributes<HTMLEleme
     ? ((child.props.ref as Ref<HTMLElement> | undefined) ?? child.ref)
     : undefined;
   // A fresh callback ref each render would detach and reattach every ref on each commit.
-  const composed = useMemo(() => composeRefs(ref, childRef), [ref, childRef]);
+  const composed = useComposedRefs(ref, childRef);
   if (!child) return null;
   return cloneElement(child, { ...mergeProps(props, child.props), ref: composed } as AnyProps);
 });

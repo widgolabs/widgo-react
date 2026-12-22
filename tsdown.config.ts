@@ -6,6 +6,7 @@ const clientEntries = new Set([
   "emoji/index",
   "voice/index",
   "gif/index",
+  "feedback/index",
 ]);
 
 export default defineConfig({
@@ -16,6 +17,7 @@ export default defineConfig({
     "emoji/index": "src/emoji/index.tsx",
     "voice/index": "src/voice/index.tsx",
     "gif/index": "src/gif/index.tsx",
+    "feedback/index": "src/feedback/index.tsx",
   },
   format: "esm",
   platform: "neutral",
@@ -25,6 +27,7 @@ export default defineConfig({
     { from: "src/styles.css", to: "dist" },
     { from: "src/motion.css", to: "dist" },
     { from: "src/tools.css", to: "dist" },
+    { from: "src/feedback.css", to: "dist" },
   ],
   outputOptions: {
     banner: (chunk) => (chunk.isEntry && clientEntries.has(chunk.name) ? '"use client";' : ""),

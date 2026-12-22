@@ -18,7 +18,8 @@ import type { Message as MessageType } from "../core/types";
 import { safeImageUrl } from "../core/url";
 import { AvatarFace } from "./avatar";
 import { useChatContext } from "./context";
-import { Icon } from "./icons";
+import { Icon, THUMB_DOWN, THUMB_UP } from "./icons";
+import { nextFrame } from "./shared/dialog";
 import { ReplyText } from "./stream";
 import { Text } from "./text";
 import { Thinking } from "./thinking";
@@ -57,13 +58,6 @@ const toneOf = (data: Record<string, unknown> | null | undefined): string | unde
   const tone = data?.tone;
   return typeof tone === "string" && /^[a-z][a-z0-9-]{0,31}$/.test(tone) ? tone : undefined;
 };
-
-const THUMB_UP =
-  "M9 21H5a2 2 0 0 1-2-2v-6a1 1 0 0 1 1-1h5M9 12l4-8a2.4 2.4 0 0 1 2.3 3l-1 4h5a2 2 0 0 1 2 2.3l-1.2 6.4A2 2 0 0 1 18.1 21H9Z";
-
-/** The up glyph mirrored about the 24px grid's centre, drawn rather than rotated. */
-const THUMB_DOWN =
-  "M9 3H5a2 2 0 0 0-2 2v6a1 1 0 0 0 1 1h5M9 12l4 8a2.4 2.4 0 0 0 2.3-3l-1-4h5a2 2 0 0 0 2-2.3l-1.2-6.4A2 2 0 0 0 18.1 3H9Z";
 
 /** The host's avatar, beside the last reply of a run. Decorative, so never announced. */
 export const MessageAvatar: ForwardRefExoticComponent<
@@ -117,15 +111,13 @@ export const Message: NamedExoticComponent<MessageProps & RefAttributes<HTMLDivE
     // A frame after insertion, so CSS sees the unmounted state first and transitions from it.
     useEffect(() => {
       if (mounted) return;
-      const frame = requestAnimationFrame(() => setMounted(true));
-      return () => cancelAnimationFrame(frame);
+      return nextFrame(() => setMounted(true));
     }, [mounted]);
     useEffect(() => () => clearTimeout(timer.current), []);
     // Same idea for the reply's own entrance: the bubble is only armed once it has content.
     useEffect(() => {
       if (replyIn || !hasContent) return;
-      const frame = requestAnimationFrame(() => setReplyIn(true));
-      return () => cancelAnimationFrame(frame);
+      return nextFrame(() => setReplyIn(true));
     }, [replyIn, hasContent]);
     const Markdown = own ?? markdown;
     const { role, status } = message;

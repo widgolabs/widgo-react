@@ -2,6 +2,7 @@
 // When the README changes, change the matching function here; a drifting API fails the build.
 import { useEffect, useState } from "react";
 import { fetchSSE } from "../../src/adapters";
+import { Feedback, type FeedbackResult } from "../../src/feedback";
 import {
   Chat,
   type ChatAdapter,
@@ -173,4 +174,51 @@ export function Support(): React.JSX.Element {
     return () => clearTimeout(timer);
   }, []);
   return <ChatWidget chat={greeted} labels={{ unread: "{n} new: {open}" }} />;
+}
+
+// Feedback
+declare const save: (result: FeedbackResult) => Promise<void>;
+
+export function FeedbackQuickStart(): React.JSX.Element {
+  return (
+    <Feedback
+      placement="popover"
+      scale="faces"
+      followUp="comment"
+      onSubmit={async (result) => {
+        const res = await fetch("/api/feedback", { method: "POST", body: JSON.stringify(result) });
+        if (!res.ok) throw new Error("Feedback failed"); // shows the error line
+      }}
+    />
+  );
+}
+
+export function RateThisPage(): React.JSX.Element {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Rate this page
+      </button>
+      <Feedback
+        placement="modal"
+        scale="nps"
+        followUp="tags"
+        tags={["Content", "Speed", "Design"]}
+        open={open}
+        onOpenChange={setOpen}
+        onSubmit={save}
+      />
+    </>
+  );
+}
+
+export function ChatAndFeedback({ adapter }: { adapter: ChatAdapter }): React.JSX.Element {
+  return (
+    <>
+      <ChatWidget adapter={adapter} />
+      <Feedback placement="tab" onSubmit={save} />
+      <Feedback placement="popover" position="start" onSubmit={save} />
+    </>
+  );
 }

@@ -19,6 +19,14 @@ export default defineConfig({
         replacement: resolve(import.meta.dirname, "../src/adapters/index.ts"),
       },
       {
+        find: /^@widgo\/react\/feedback$/,
+        replacement: resolve(import.meta.dirname, "../src/feedback/index.tsx"),
+      },
+      {
+        find: /^@widgo\/react\/feedback\.css$/,
+        replacement: resolve(import.meta.dirname, "../src/feedback.css"),
+      },
+      {
         find: /^@widgo\/react\/styles\.css$/,
         replacement: resolve(import.meta.dirname, "../src/styles.css"),
       },
@@ -33,6 +41,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, "index.html"),
         hostile: resolve(import.meta.dirname, "hostile.html"),
+        feedback: resolve(import.meta.dirname, "feedback.html"),
       },
     },
   },

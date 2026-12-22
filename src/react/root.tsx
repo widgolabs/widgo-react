@@ -33,7 +33,7 @@ import {
   type View,
 } from "./context";
 import { revokeObjectUrl } from "./object-url";
-import { composeRefs } from "./slot";
+import { useComposedRefs } from "./slot";
 import { useChat } from "./use-chat";
 
 export type RootProps = {
@@ -139,7 +139,7 @@ export const Root: ForwardRefExoticComponent<RootProps & RefAttributes<HTMLDivEl
         rootRef.current?.querySelector<HTMLElement>("[data-widgo-input]")?.focus();
       });
     }, []);
-    const composedRef = useMemo(() => composeRefs(ref, rootRef), [ref]);
+    const composedRef = useComposedRefs(ref, rootRef);
 
     // Unmounting ends any in-flight request.
     useEffect(() => () => chat.dispose(), [chat]);
@@ -169,9 +169,25 @@ export const Root: ForwardRefExoticComponent<RootProps & RefAttributes<HTMLDivEl
     const merged = { ...defaultLabels, ...labels };
     // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the label values on purpose
     const mergedLabels = useMemo(() => merged, Object.values(merged));
+    // `unread` may place the open label itself with {open}; otherwise it follows it after ", ".
+    const count = mergedLabels.unread.replace("{n}", String(unread));
     const value = useMemo<ChatContextValue>(
       () => ({
         chat,
+        // The shared launcher reads the same value: the chat store already is a disclosure.
+        store: chat,
+        label:
+          unread > 0
+            ? count.includes("{open}")
+              ? count.replace("{open}", mergedLabels.open)
+              : `${mergedLabels.open}, ${count}`
+            : mergedLabels.open,
+        // asChild hands rendering to the child, so a custom launcher draws its own badge.
+        badge: unread > 0 && (
+          <span data-widgo-badge="" aria-hidden="true">
+            {unread > 9 ? "9+" : unread}
+          </span>
+        ),
         ids: { panel: `${base}-panel`, title: `${base}-title` },
         labels: mergedLabels,
         markdown,
@@ -200,6 +216,8 @@ export const Root: ForwardRefExoticComponent<RootProps & RefAttributes<HTMLDivEl
         chat,
         base,
         mergedLabels,
+        unread,
+        count,
         markdown,
         fullscreen,
         noticeDismissed,

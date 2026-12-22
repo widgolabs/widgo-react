@@ -3,15 +3,14 @@ import {
   type ForwardRefExoticComponent,
   forwardRef,
   type HTMLAttributes,
-  type MouseEvent,
   type ReactNode,
   type RefAttributes,
-  useMemo,
   useRef,
 } from "react";
+import { ActionButton } from "./button";
 import { useChatContext } from "./context";
 import { XIcon } from "./icons";
-import { composeRefs, Slot } from "./slot";
+import { useComposedRefs } from "./slot";
 
 export type NoticeVariant = "banner" | "card" | "inline" | "caption";
 export type NoticeDismissMode = "text" | "icon" | "none";
@@ -54,28 +53,30 @@ export type NoticeDismissProps = { asChild?: boolean } & ButtonHTMLAttributes<HT
 export const NoticeDismiss: ForwardRefExoticComponent<
   NoticeDismissProps & RefAttributes<HTMLButtonElement>
 > = forwardRef<HTMLButtonElement, NoticeDismissProps>(function NoticeDismiss(
-  { asChild = false, children, onClick, "aria-label": ariaLabel, ...rest },
+  { asChild, children, onClick, "aria-label": ariaLabel, ...rest },
   ref,
 ) {
   const { labels, dismissNotice } = useChatContext();
   const inner = useRef<HTMLButtonElement | null>(null);
-  const composed = useMemo(() => composeRefs(ref, inner), [ref]);
+  const composed = useComposedRefs(ref, inner);
   const icon = children === undefined || children === null;
-  const props = {
-    type: "button" as const,
-    "aria-label": ariaLabel ?? (icon ? labels.dismiss : undefined),
-    ...rest,
-    ref: composed,
-    "data-widgo-notice-dismiss": "",
-    "data-kind": icon ? "icon" : "text",
-    onClick: (e: MouseEvent<HTMLButtonElement>) => {
-      onClick?.(e);
-      if (e.defaultPrevented) return;
-      dismissNotice();
-      const root = inner.current?.closest("[data-widgo-root]");
-      root?.querySelector<HTMLElement>("[data-widgo-input]")?.focus();
-    },
-  };
-  if (asChild) return <Slot {...props}>{children}</Slot>;
-  return <button {...props}>{icon ? <XIcon size={14} /> : children}</button>;
+  return (
+    <ActionButton
+      type="button"
+      aria-label={ariaLabel ?? (icon ? labels.dismiss : undefined)}
+      {...rest}
+      asChild={asChild}
+      ref={composed}
+      data-widgo-notice-dismiss=""
+      data-kind={icon ? "icon" : "text"}
+      onClick={onClick}
+      onAction={() => {
+        dismissNotice();
+        const root = inner.current?.closest("[data-widgo-root]");
+        root?.querySelector<HTMLElement>("[data-widgo-input]")?.focus();
+      }}
+    >
+      {icon && !asChild ? <XIcon size={14} /> : children}
+    </ActionButton>
+  );
 });
