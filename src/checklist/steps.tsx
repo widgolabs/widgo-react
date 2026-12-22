@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useState } from "react";
+import { type CSSProperties, type ReactNode, useId, useState } from "react";
 import { Icon } from "../react/icons";
 import { fill } from "./labels";
 import type { ChecklistLabels, ChecklistLayout, ChecklistStep } from "./types";
@@ -42,7 +42,8 @@ export function Steps({ steps, layout, labels, onStepAction }: StepsProps): Reac
       : picked;
 
   return (
-    <ol data-widgo-ck-list="">
+    // --n lets the split grid give the open step's extra height to a row after the last title.
+    <ol data-widgo-ck-list="" style={{ "--n": steps.length } as CSSProperties}>
       {steps.map((step) => {
         const open = list || step.id === current;
         const body = `${base}-${step.id}`;

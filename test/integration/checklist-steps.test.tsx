@@ -154,6 +154,8 @@ describe("Steps", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Connect a bank/ }));
     expect(client.getAttribute("aria-expanded")).toBe("false");
     expect(container.querySelectorAll("[data-widgo-ck-step][data-expanded]")).toHaveLength(1);
+    const list = screen.getByRole("list");
+    expect(list.style.getPropertyValue("--n")).toBe("4");
   });
 
   it("split: selects the first step when everything is done, and recovers from a removed one", () => {

@@ -1,0 +1,778 @@
+/* @widgo/react/checklist. The chat's conventions: unlayered attribute selectors, px rather than
+   rem, visual rules under [data-styled="true"]. Standalone: it declares the chat's tokens with
+   the chat's defaults, so it needs no other stylesheet and agrees with styles.css beside it. */
+
+/* Defaults at zero specificity, so a host class on the root overrides them in any load order. */
+:where([data-widgo-ck]) {
+  color-scheme: light dark;
+  /* Near-black: the brand greens fall short of 4.5:1 under white text. */
+  --widgo-accent: light-dark(#18181b, #f4f4f5);
+  /* Extra token: text and icons on the accent. Set it together with --widgo-accent. */
+  --widgo-accent-fg: light-dark(#fff, #18181b);
+  --widgo-bg: light-dark(#fff, #18181b);
+  --widgo-fg: light-dark(#18181b, #f4f4f5);
+  /* 4.5:1 on both the panel and the surface layer. */
+  --widgo-muted: light-dark(#63636b, #a1a1aa);
+  --widgo-border: light-dark(#e4e4e7, #2f2f35);
+  /* The tinted layer: assistant bubbles, the composer field and the header. */
+  --widgo-surface: light-dark(#f4f4f5, #26262b);
+  /* The launcher sits on the host page, not the panel: in dark it stays a dark disc with a
+     hairline, so it never vanishes into a light page the way a near-white accent would. */
+  --widgo-launcher: light-dark(var(--widgo-accent), #27272a);
+  --widgo-launcher-fg: light-dark(var(--widgo-accent-fg), #fafafa);
+  /* Floating surfaces: a crisp hairline, then balanced diffuse layers. */
+  --widgo-shadow:
+    0 0 0 1px light-dark(#00000012, #ffffff1a), 0 1px 2px #0000000a, 0 6px 16px -4px #00000014,
+    0 20px 40px -12px #00000029, 0 40px 80px -32px #00000029;
+  --widgo-radius: 20px;
+  --widgo-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --widgo-width: 380px;
+  --widgo-height: min(640px, 100dvh - 32px);
+  --widgo-offset: 20px;
+  --widgo-z: 2147483000;
+  --widgo-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --widgo-composer-max: 160px;
+  /* The aura behind the composer in the glow surface. */
+  --widgo-glow: light-dark(#7aa7ff, #4f7cff);
+  /* The same value as the chat's, so the two stylesheets agree when both are loaded. */
+  --widgo-panel-bg: light-dark(
+    var(--widgo-panel-bg-light, var(--widgo-bg)),
+    var(--widgo-panel-bg-dark, var(--widgo-bg))
+  );
+  /* Checklist only: the popover's width. */
+  --widgo-ck-width: 360px;
+}
+[data-widgo-ck][data-theme="light"] {
+  color-scheme: light;
+}
+[data-widgo-ck][data-theme="dark"] {
+  color-scheme: dark;
+}
+/* The drawer slides toward its own edge: the sign flips for start and for RTL. */
+[data-widgo-ck][data-position="start"],
+[data-widgo-ck]:dir(rtl) {
+  --widgo-origin-x: 0%;
+  --widgo-ck-x: -1;
+}
+[data-widgo-ck][data-position="start"]:dir(rtl) {
+  --widgo-origin-x: 100%;
+  --widgo-ck-x: 1;
+}
+
+/* ---- Layout and motion (always) ---- */
+
+[data-widgo-ck],
+[data-widgo-ck] * {
+  box-sizing: border-box;
+}
+
+/* The pill: the launcher's corner, sized to its words. */
+[data-widgo-ck] [data-widgo-ck-pill] {
+  position: fixed;
+  inset: auto;
+  inset-inline-end: var(--widgo-offset);
+  bottom: var(--widgo-offset);
+  z-index: var(--widgo-z);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - var(--widgo-offset) * 2);
+  height: 44px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-widgo-ck] [data-widgo-ck-pill]:active {
+  transform: scale(0.97);
+}
+[data-widgo-ck][data-position="start"] [data-widgo-ck-pill] {
+  inset-inline: var(--widgo-offset) auto;
+}
+[data-widgo-ck] [data-widgo-ck-pill-title] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Progress: --p (0 to 1) drives the bar's width and the ring's arc. */
+[data-widgo-ck] [data-widgo-ck-progress] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+[data-widgo-ck] [data-widgo-ck-track] {
+  flex: 1 1 auto;
+  display: block;
+  min-width: 32px;
+  height: 6px;
+  overflow: hidden;
+}
+[data-widgo-ck] [data-widgo-ck-fill] {
+  display: block;
+  width: calc(var(--p) * 100%);
+  height: 100%;
+  transition: width 400ms var(--widgo-ease);
+}
+[data-widgo-ck] [data-widgo-ck-count] {
+  flex: none;
+  white-space: nowrap;
+}
+[data-widgo-ck] [data-widgo-ck-ring] {
+  width: 40px;
+  height: 40px;
+  rotate: -90deg;
+}
+[data-widgo-ck] [data-widgo-ck-ring] circle {
+  fill: none;
+  stroke-width: 4;
+}
+[data-widgo-ck] [data-widgo-ck-arc] {
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - var(--p) * 100);
+  transition: stroke-dashoffset 400ms var(--widgo-ease);
+}
+/* The fraction sits inside the ring. */
+[data-widgo-ck][data-progress="ring"] [data-widgo-ck-header] [data-widgo-ck-progress] {
+  display: grid;
+  place-items: center;
+  justify-self: start;
+}
+[data-widgo-ck][data-progress="ring"] [data-widgo-ck-header] :is(svg, [data-widgo-ck-count]) {
+  grid-area: 1 / 1;
+}
+[data-widgo-ck] [data-widgo-ck-pill] [data-widgo-ck-track] {
+  flex: none;
+  width: 36px;
+  min-width: 0;
+  height: 4px;
+}
+[data-widgo-ck] [data-widgo-ck-pill] [data-widgo-ck-ring] {
+  width: 20px;
+  height: 20px;
+}
+[data-widgo-ck] [data-widgo-ck-pill] [data-widgo-ck-ring] circle {
+  stroke-width: 5;
+}
+
+/* The panel: a card in the page, or a <dialog> with its UA margin, sizes and border undone. */
+[data-widgo-ck] [data-widgo-ck-panel] {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  container-type: inline-size;
+}
+[data-widgo-ck] dialog[data-widgo-ck-panel] {
+  position: fixed;
+  z-index: var(--widgo-z);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: inherit;
+  background: transparent;
+  transition:
+    opacity 300ms var(--widgo-ease),
+    transform 300ms var(--widgo-ease),
+    filter 300ms var(--widgo-ease),
+    visibility 0s;
+}
+[data-widgo-ck] [data-widgo-ck-panel]:focus {
+  outline: none;
+}
+[data-widgo-ck] [data-widgo-ck-panel]::backdrop {
+  background: transparent;
+}
+/* Closed and closing: unseen but laid out, so the exit can transition. */
+[data-widgo-ck] dialog[data-widgo-ck-panel]:is(:not([open]), [data-state="closed"]) {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+  filter: blur(4px);
+}
+[data-widgo-ck] dialog[data-widgo-ck-panel][data-state="closed"] {
+  transition:
+    opacity 200ms var(--widgo-ease),
+    transform 200ms var(--widgo-ease),
+    filter 200ms var(--widgo-ease),
+    visibility 0s 200ms;
+}
+
+/* Floating: a popover above the pill, as tall as its content. */
+[data-widgo-ck][data-placement="floating"] [data-widgo-ck-panel] {
+  inset: auto;
+  inset-inline-end: var(--widgo-offset);
+  bottom: calc(var(--widgo-offset) + 56px);
+  width: min(var(--widgo-ck-width), 100vw - var(--widgo-offset) * 2);
+  max-height: min(600px, 100dvh - var(--widgo-offset) * 2 - 56px);
+  transform-origin: var(--widgo-origin-x, 100%) 100%;
+}
+[data-widgo-ck][data-placement="floating"][data-position="start"] [data-widgo-ck-panel] {
+  inset-inline: var(--widgo-offset) auto;
+}
+
+/* Modal: centred over a dimmed page, wide enough for split. */
+[data-widgo-ck][data-placement="modal"] [data-widgo-ck-panel] {
+  inset: 0;
+  width: min(600px, 100vw - 32px);
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+}
+
+/* Drawer: full height on its side, sliding in from that edge. */
+[data-widgo-ck][data-placement="drawer"] [data-widgo-ck-panel] {
+  inset: 0 0 0 auto;
+  inset-inline: auto 0;
+  width: min(420px, 100vw);
+  height: 100dvh;
+}
+[data-widgo-ck][data-placement="drawer"][data-position="start"] [data-widgo-ck-panel] {
+  inset-inline: 0 auto;
+}
+[data-widgo-ck][data-placement="drawer"]
+  [data-widgo-ck-panel]:is(:not([open]), [data-state="closed"]) {
+  opacity: 1;
+  filter: none;
+  transform: translateX(calc(100% * var(--widgo-ck-x, 1)));
+}
+
+/* Small screens: the popover becomes the chat's bottom sheet. */
+[data-widgo-ck][data-fullscreen][data-placement] [data-widgo-ck-panel] {
+  inset: auto 0 0;
+  width: 100%;
+  max-height: 85dvh;
+  transform-origin: 50% 100%;
+}
+[data-widgo-ck][data-fullscreen] [data-widgo-ck-panel]:is(:not([open]), [data-state="closed"]) {
+  opacity: 1;
+  filter: none;
+  transform: translateY(100%);
+}
+[data-widgo-ck][data-fullscreen][data-state="open"] [data-widgo-ck-pill] {
+  visibility: hidden;
+}
+[data-widgo-ck] [data-widgo-sheet-handle] {
+  position: absolute;
+  top: 8px;
+  inset-inline: 0;
+  width: 36px;
+  height: 4px;
+  margin: 0 auto;
+}
+
+[data-widgo-ck] [data-widgo-sr] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Header: the title and close on one row, the description and progress under them. */
+[data-widgo-ck] [data-widgo-ck-header] {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+[data-widgo-ck] :is([data-widgo-ck-description], [data-widgo-ck-header] [data-widgo-ck-progress]) {
+  grid-column: 1 / -1;
+}
+[data-widgo-ck] [data-widgo-ck-list] {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-widgo-ck] [data-widgo-ck-step] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[data-widgo-ck] :is([data-widgo-ck-step-title], [data-widgo-ck-toggle]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+[data-widgo-ck] [data-widgo-ck-status] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+}
+[data-widgo-ck] [data-widgo-ck-name] {
+  min-width: 0;
+}
+[data-widgo-ck] [data-widgo-ck-tag] {
+  flex: none;
+  white-space: nowrap;
+}
+/* The body lines up under the title, past the status circle. */
+[data-widgo-ck] [data-widgo-ck-step-body] {
+  padding-inline-start: 34px;
+}
+[data-widgo-ck] [data-widgo-ck-step-body][hidden] {
+  display: none;
+}
+/* List: the action sits at the end of the row, beside the description. */
+[data-widgo-ck][data-layout="list"] [data-widgo-ck-step-body]:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+[data-widgo-ck][data-layout="list"] [data-widgo-ck-detail] {
+  flex: 1 1 160px;
+}
+[data-widgo-ck] [data-widgo-ck-action] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-widgo-ck] :is([data-widgo-ck-toggle], [data-widgo-ck-close], [data-widgo-ck-dismiss]) {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-widgo-ck] [data-widgo-ck-footer] {
+  flex: none;
+}
+
+/* Split: the titles on one side, the open step beside them. The last row takes the open step's
+   extra height, so the titles stay packed. Narrow panels keep the accordion. */
+@container (min-width: 480px) {
+  [data-widgo-ck][data-layout="split"] [data-widgo-ck-list] {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: repeat(var(--n), min-content) 1fr;
+    column-gap: 16px;
+    align-items: start;
+  }
+  [data-widgo-ck][data-layout="split"] [data-widgo-ck-step] {
+    display: contents;
+  }
+  [data-widgo-ck][data-layout="split"] [data-widgo-ck-step-title] {
+    grid-column: 1;
+  }
+  [data-widgo-ck][data-layout="split"] [data-widgo-ck-step-body]:not([hidden]) {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    display: block;
+    padding-inline-start: 0;
+  }
+}
+
+/* ---- Visual (styled only) ---- */
+
+/* Explicit values, not `all: unset`, so host rules like `button{padding:20px}` lose on specificity. */
+[data-styled="true"]
+  :is(
+    [data-widgo-ck-pill],
+    [data-widgo-ck-title],
+    [data-widgo-ck-description],
+    [data-widgo-ck-close],
+    [data-widgo-ck-step],
+    [data-widgo-ck-step-title],
+    [data-widgo-ck-toggle],
+    [data-widgo-ck-action],
+    [data-widgo-ck-dismiss]
+  ) {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: start;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  min-width: 0;
+}
+[data-widgo-ck][data-styled="true"] {
+  font: 400 14px / 21px var(--widgo-font);
+  color: var(--widgo-fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+[data-widgo-ck][data-styled="true"] [data-widgo-ck-pill] {
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--widgo-launcher-fg);
+  background: var(--widgo-launcher);
+  box-shadow:
+    0 0 0 1px light-dark(#00000014, #ffffff24),
+    inset 0 1px 0 #ffffff24,
+    0 1px 2px #0000002e,
+    0 8px 24px -6px #0000004d;
+}
+[data-styled="true"] [data-widgo-ck-pill] [data-widgo-ck-count] {
+  font-weight: 500;
+  opacity: 0.72;
+}
+[data-styled="true"] [data-widgo-ck-pill] [data-widgo-ck-track] {
+  background: color-mix(in srgb, var(--widgo-launcher-fg) 24%, transparent);
+}
+[data-styled="true"] [data-widgo-ck-pill] [data-widgo-ck-fill] {
+  background: var(--widgo-launcher-fg);
+}
+[data-styled="true"] [data-widgo-ck-pill] [data-widgo-ck-ring] circle {
+  stroke: color-mix(in srgb, var(--widgo-launcher-fg) 24%, transparent);
+}
+[data-styled="true"] [data-widgo-ck-pill] [data-widgo-ck-ring] [data-widgo-ck-arc] {
+  stroke: var(--widgo-launcher-fg);
+}
+
+[data-styled="true"] [data-widgo-ck-panel] {
+  border-radius: var(--widgo-radius);
+  background: var(--widgo-panel-bg);
+  box-shadow: var(--widgo-shadow);
+}
+[data-styled="true"][data-placement="inline"] [data-widgo-ck-panel] {
+  box-shadow: 0 0 0 1px var(--widgo-border);
+}
+[data-styled="true"][data-placement="drawer"] [data-widgo-ck-panel] {
+  border-radius: 0;
+}
+[data-styled="true"][data-fullscreen] [data-widgo-ck-panel] {
+  padding-bottom: env(safe-area-inset-bottom);
+  border-radius: 20px 20px 0 0;
+}
+[data-styled="true"]:is([data-placement="modal"], [data-placement="drawer"], [data-fullscreen])
+  [data-widgo-ck-panel]::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+[data-widgo-ck][data-styled="true"] [data-widgo-sheet-handle] {
+  border-radius: 999px;
+  background: var(--widgo-border);
+}
+
+[data-styled="true"] [data-widgo-ck-header] {
+  gap: 4px 10px;
+  padding: 18px 12px 12px 20px;
+  padding-inline: 20px 12px;
+}
+[data-styled="true"][data-placement="inline"] [data-widgo-ck-header] {
+  padding-inline-end: 20px;
+}
+[data-styled="true"][data-fullscreen] [data-widgo-ck-header] {
+  padding-top: 26px;
+}
+[data-styled="true"] [data-widgo-ck-title] {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.015em;
+}
+[data-styled="true"] [data-widgo-ck-description] {
+  color: var(--widgo-muted);
+}
+[data-styled="true"] [data-widgo-ck-header] [data-widgo-ck-progress] {
+  margin-top: 8px;
+  padding-inline-end: 8px;
+}
+[data-styled="true"][data-placement="inline"] [data-widgo-ck-header] [data-widgo-ck-progress] {
+  padding-inline-end: 0;
+}
+[data-styled="true"] [data-widgo-ck-track] {
+  border-radius: 999px;
+  background: var(--widgo-surface);
+}
+[data-styled="true"] [data-widgo-ck-fill] {
+  border-radius: inherit;
+  background: var(--widgo-accent);
+}
+[data-styled="true"] [data-widgo-ck-count] {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--widgo-muted);
+}
+[data-styled="true"] [data-widgo-ck-ring] circle {
+  stroke: var(--widgo-surface);
+}
+[data-styled="true"] [data-widgo-ck-ring] [data-widgo-ck-arc] {
+  stroke: var(--widgo-accent);
+  stroke-linecap: round;
+}
+[data-styled="true"][data-progress="ring"] [data-widgo-ck-header] [data-widgo-ck-count] {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--widgo-fg);
+}
+[data-styled="true"] [data-widgo-ck-close] {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--widgo-muted);
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+[data-styled="true"] [data-widgo-ck-list] {
+  padding: 4px 12px 12px;
+}
+[data-styled="true"] [data-widgo-ck-step] {
+  padding: 10px 8px;
+  border-radius: 12px;
+}
+[data-styled="true"]:is([data-layout="accordion"], [data-layout="split"]) [data-widgo-ck-step] {
+  padding: 0;
+}
+[data-styled="true"] [data-widgo-ck-step-title] {
+  font-weight: 500;
+  line-height: 20px;
+}
+[data-styled="true"] [data-widgo-ck-toggle] {
+  padding: 10px 8px;
+  border-radius: 12px;
+  transition: background-color 150ms ease;
+}
+/* A chevron that turns as the step opens. */
+[data-styled="true"][data-layout="accordion"] [data-widgo-ck-toggle]::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline: auto 6px;
+  border: solid var(--widgo-muted);
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition: rotate 200ms var(--widgo-ease);
+}
+[data-styled="true"][data-layout="accordion"] [data-widgo-ck-toggle][aria-expanded="true"]::after {
+  rotate: -135deg;
+  translate: 0 2px;
+}
+[data-styled="true"][data-layout="accordion"] [data-widgo-ck-step][data-expanded],
+[data-styled="true"][data-layout="split"] [data-widgo-ck-toggle][aria-expanded="true"] {
+  background: var(--widgo-surface);
+}
+[data-styled="true"]:is([data-layout="accordion"], [data-layout="split"])
+  [data-widgo-ck-step-body] {
+  padding: 0 8px 14px 42px;
+  padding-inline: 42px 8px;
+}
+[data-styled="true"][data-layout="split"] [data-widgo-ck-step][data-expanded] {
+  background: var(--widgo-surface);
+  border-radius: 12px;
+}
+[data-styled="true"] [data-widgo-ck-status] {
+  border-radius: 50%;
+  color: var(--widgo-accent-fg);
+  box-shadow: inset 0 0 0 1.5px var(--widgo-border);
+  transition:
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+[data-styled="true"][data-done="check"] [data-done] [data-widgo-ck-status] {
+  background: var(--widgo-accent);
+  box-shadow: none;
+}
+[data-styled="true"][data-done="check"] [data-done] [data-widgo-ck-status] svg {
+  animation: widgo-ck-check 300ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes widgo-ck-check {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+[data-styled="true"][data-done="strike"] [data-done] [data-widgo-ck-status] {
+  color: var(--widgo-muted);
+}
+[data-styled="true"][data-done="strike"] [data-done] [data-widgo-ck-name] {
+  color: var(--widgo-muted);
+  text-decoration: line-through;
+}
+[data-styled="true"] [data-widgo-ck-tag] {
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--widgo-muted);
+  background: var(--widgo-surface);
+}
+[data-styled="true"] [data-widgo-ck-step][data-expanded] [data-widgo-ck-tag] {
+  background: var(--widgo-panel-bg);
+}
+[data-styled="true"] [data-widgo-ck-detail] {
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--widgo-muted);
+}
+[data-styled="true"][data-layout="list"] [data-widgo-ck-step-body] {
+  margin-top: 2px;
+}
+[data-styled="true"]:not([data-layout="list"]) [data-widgo-ck-action] {
+  margin-top: 10px;
+}
+[data-styled="true"] [data-widgo-ck-action] {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--widgo-accent-fg);
+  background: var(--widgo-accent);
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-styled="true"] [data-widgo-ck-action]:active {
+  transform: scale(0.97);
+}
+[data-styled="true"] [data-done] [data-widgo-ck-action] {
+  color: var(--widgo-fg);
+  background: var(--widgo-surface);
+}
+
+[data-styled="true"] [data-widgo-ck-footer] {
+  padding: 4px 20px 16px;
+}
+[data-styled="true"] [data-widgo-ck-dismiss] {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--widgo-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* Complete: dismissing is the next thing to do, so it becomes the main button. */
+[data-styled="true"][data-complete] [data-widgo-ck-dismiss] {
+  width: 100%;
+  height: 40px;
+  border-radius: 999px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  color: var(--widgo-accent-fg);
+  background: var(--widgo-accent);
+}
+
+/* Glow: the chat's aura, as a soft ring around the card. */
+[data-styled="true"][data-surface="glow"] [data-widgo-ck-panel] {
+  box-shadow:
+    var(--widgo-shadow),
+    0 0 48px -12px color-mix(in srgb, var(--widgo-glow) 60%, transparent);
+}
+/* Frosted: translucent over a blurred host page, with a glassy hairline. */
+[data-styled="true"][data-surface="frosted"] [data-widgo-ck-panel] {
+  background: color-mix(in srgb, var(--widgo-panel-bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow:
+    var(--widgo-shadow),
+    inset 0 0 0 1px color-mix(in srgb, var(--widgo-fg) 9%, transparent);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  [data-styled="true"][data-surface="frosted"] [data-widgo-ck-panel] {
+    background: var(--widgo-panel-bg);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-widgo-ck][data-styled="true"] [data-widgo-ck-pill]:hover {
+    transform: scale(1.03);
+  }
+  [data-styled="true"] :is([data-widgo-ck-close], [data-widgo-ck-toggle]):hover {
+    color: var(--widgo-fg);
+    background: color-mix(in srgb, var(--widgo-fg) 6%, transparent);
+  }
+  [data-styled="true"] [data-widgo-ck-dismiss]:hover {
+    color: var(--widgo-fg);
+  }
+}
+
+[data-widgo-ck][data-styled="true"] :focus-visible {
+  outline: 2px solid var(--widgo-accent);
+  outline-offset: 2px;
+}
+
+/* ---- Media ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  /* Only opacity moves. !important so state rules of any specificity can't reintroduce motion. */
+  [data-widgo-ck]
+    :is(
+      [data-widgo-ck-pill],
+      [data-widgo-ck-panel],
+      [data-widgo-ck-action],
+      [data-widgo-ck-status] svg
+    ) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    transform: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    filter: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    animation: none !important;
+  }
+  [data-widgo-ck] :is([data-widgo-ck-fill], [data-widgo-ck-arc], [data-widgo-ck-toggle]::after) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    transition: none !important;
+  }
+  /* The sheet and drawer can't slide, so a closed one fades out instead. */
+  [data-widgo-ck] [data-widgo-ck-panel]:is(:not([open]), [data-state="closed"]) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the slide rules */
+    opacity: 0 !important;
+  }
+}
+
+@media print {
+  [data-widgo-ck]:not([data-placement="inline"]) {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-widgo-ck]
+    :is(
+      [data-widgo-ck-pill],
+      [data-widgo-ck-panel],
+      [data-widgo-ck-close],
+      [data-widgo-ck-action],
+      [data-widgo-ck-track],
+      [data-widgo-ck-status]
+    ) {
+    border: 1px solid CanvasText;
+  }
+  [data-widgo-ck] :is([data-widgo-ck-fill], [data-done] [data-widgo-ck-status]) {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+  }
+  [data-widgo-ck] [data-widgo-ck-arc] {
+    stroke: Highlight;
+  }
+  [data-widgo-ck] :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
