@@ -101,6 +101,8 @@ Rules:
   ≥ 85% (`pnpm test:coverage`).
 - No snapshot tests for behaviour. Assert roles, attributes and text.
 - Tests must not hit the network. Stub `fetch` and the adapters.
+- Every widget has a case in `example/src/leaks.tsx`. `e2e/leaks.spec.ts` mounts and
+  unmounts it over and over and fails if nodes, listeners or memory stay behind.
 
 ## Before you push
 
