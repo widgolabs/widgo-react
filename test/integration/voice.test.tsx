@@ -485,4 +485,82 @@ describe("VoiceButton variants", () => {
     expect(wave()?.getAttribute("data-widgo-wave-state")).toBe("live");
     expect(track.stopped).toBe(0);
   });
+
+  it("releases a microphone that is granted after dictation was cancelled", async () => {
+    let grant: (stream: unknown) => void = () => undefined;
+    mic(() => new Promise((resolve) => (grant = resolve)));
+    const { user } = setupVariant("wave");
+    await user.click(button());
+    await user.click(screen.getByRole("button", { name: "Cancel dictation" }));
+    await act(async () => grant({ getTracks: () => [track] }));
+    expect(track.stopped).toBe(1);
+    expect(FakeAudioContext.all).toHaveLength(0);
+    expect(wave()).toBeNull();
+  });
+
+  it("ignores a refusal that arrives after dictation was cancelled", async () => {
+    const late: ((reason: Error) => void)[] = [];
+    mic(() => new Promise((_, reject) => late.push(reject)));
+    const { user } = setupVariant("wave");
+    await user.click(button());
+    await user.click(screen.getByRole("button", { name: "Cancel dictation" }));
+    mic();
+    await user.click(button());
+    await act(async () => undefined);
+    await act(async () => late[0]?.(new Error("denied")));
+    expect(wave()?.getAttribute("data-widgo-wave-state")).toBe("live");
+    expect(track.stopped).toBe(0);
+  });
+
+  it("keeps a quick restart going when the previous recognizer ends late", async () => {
+    mic();
+    // Real browsers fire `end` some time after `stop()`.
+    vi.spyOn(FakeRecognition.prototype, "stop").mockImplementation(() => undefined);
+    const { user, input } = setupVariant("wave");
+    await user.click(button());
+    await act(async () => undefined);
+    const old = FakeRecognition.all[0] as FakeRecognition;
+    await user.click(screen.getByRole("button", { name: "Cancel dictation" }));
+    mic();
+    await user.click(button());
+    await act(async () => undefined);
+    act(() => old.emit(0, { transcript: "stale", final: true }));
+    act(() => old.onerror?.({ error: "no-speech" }));
+    act(() => old.onend?.());
+    expect(button().getAttribute("aria-pressed")).toBe("true");
+    expect(track.stopped).toBe(0);
+    expect(input.value).toBe("");
+    const rec = FakeRecognition.all[1] as FakeRecognition;
+    act(() => rec.emit(0, { transcript: "fresh", final: true }));
+    expect(input.value).toBe("fresh");
+  });
+
+  it("does not bring a sent message back when the recognizer ends late", async () => {
+    vi.spyOn(FakeRecognition.prototype, "stop").mockImplementation(() => undefined);
+    const { user, input } = setupVariant("simple");
+    await user.click(button());
+    const rec = FakeRecognition.all[0] as FakeRecognition;
+    act(() => rec.emit(0, { transcript: "hello", final: true }));
+    await user.click(button());
+    await user.type(input, "{Enter}");
+    expect(input.value).toBe("");
+    act(() => rec.onend?.());
+    expect(input.value).toBe("");
+  });
+
+  it("keeps the last words of a stopped recognizer, unless the draft changed", async () => {
+    vi.spyOn(FakeRecognition.prototype, "stop").mockImplementation(() => undefined);
+    const { user, input } = setupVariant("simple");
+    await user.click(button());
+    const rec = FakeRecognition.all[0] as FakeRecognition;
+    act(() => rec.emit(0, { transcript: "hello", final: true }));
+    await user.click(button());
+    act(() => rec.emit(1, { transcript: " wor", final: false }));
+    expect(input.value).toBe("hello");
+    act(() => rec.emit(1, { transcript: " world", final: true }));
+    expect(input.value).toBe("hello world");
+    await user.type(input, "{Enter}");
+    act(() => rec.emit(2, { transcript: " again", final: true }));
+    expect(input.value).toBe("");
+  });
 });
