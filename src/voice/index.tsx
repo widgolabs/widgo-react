@@ -60,6 +60,8 @@ export function VoiceButton({
   const recognition = useRef<Recognition | null>(null);
   const base = useRef("");
   const final = useRef("");
+  // The draft as dictation left it. Any other draft was sent or edited since.
+  const written = useRef("");
   /** Whose late events still count: a stopped recognizer's do, a cancelled or replaced one's don't. */
   const session = useRef<Recognition | null>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -137,29 +139,49 @@ export function VoiceButton({
     }
   };
 
+  const write = (text: string): void => {
+    composer.setDraft(text);
+    written.current = composer.getDraft();
+  };
+
+  const settle = (keep: boolean): void => {
+    if (composer.getDraft() !== written.current) return;
+    write(base.current + (keep ? final.current : ""));
+  };
+
   const start = (): void => {
     const rec = new Recognition();
     recognition.current = rec;
     session.current = rec;
-    base.current = composer.getDraft();
+    base.current = written.current = composer.getDraft();
     final.current = "";
+    let seen = 0;
+    let skip = 0;
     rec.lang = lang ?? (document.documentElement.lang || navigator.language);
     rec.continuous = true;
     rec.interimResults = true;
     rec.onresult = (event) => {
       if (session.current !== rec) return;
       const stopped = recognition.current !== rec;
-      // Words that arrive after a stop belong only in a draft nobody has sent or edited since.
-      if (stopped && composer.getDraft() !== base.current + final.current) return;
+      const draft = composer.getDraft();
+      if (draft !== written.current) {
+        // Words that arrive after a stop belong only in a draft nobody has sent or edited since.
+        if (stopped) return;
+        // Carry on from the new draft, without the phrases the old one already showed.
+        base.current = draft;
+        final.current = "";
+        skip = seen;
+      }
+      seen = event.results.length;
       let interim = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
+      for (let i = Math.max(skip, event.resultIndex); i < event.results.length; i++) {
         const result = event.results[i];
         if (!result) continue;
         const text = result[0]?.transcript ?? "";
         if (result.isFinal) final.current += text;
         else if (!stopped) interim += text;
       }
-      composer.setDraft(base.current + final.current + interim);
+      write(base.current + final.current + interim);
     };
     rec.onerror = (event) => {
       if (session.current !== rec) return;
@@ -178,7 +200,7 @@ export function VoiceButton({
       stopMic();
       setWave(null);
       setListening(false);
-      composer.setDraft(base.current + final.current);
+      settle(true);
     };
     try {
       rec.start();
@@ -198,7 +220,7 @@ export function VoiceButton({
     if (!keep) session.current = null;
     const rec = recognition.current;
     recognition.current = null;
-    composer.setDraft(base.current + (keep ? final.current : ""));
+    settle(keep);
     rec?.stop();
     stopMic();
     setWave(null);

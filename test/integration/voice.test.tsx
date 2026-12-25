@@ -563,4 +563,44 @@ describe("VoiceButton variants", () => {
     act(() => rec.emit(2, { transcript: " again", final: true }));
     expect(input.value).toBe("");
   });
+
+  it("does not bring back a message sent while still dictating", async () => {
+    const { user, input } = setupVariant("simple");
+    await user.click(button());
+    const rec = FakeRecognition.all[0] as FakeRecognition;
+    act(() => rec.emit(0, { transcript: "hello", final: true }));
+    act(() => rec.emit(1, { transcript: " wor", final: false }));
+    await user.type(input, "{Enter}");
+    expect(input.value).toBe("");
+    // The phrase that was partly sent finishes; it is not repeated.
+    act(() => rec.emit(1, { transcript: " world", final: true }));
+    expect(input.value).toBe("");
+    act(() => rec.emit(2, { transcript: "next", final: true }));
+    expect(input.value).toBe("next");
+    await user.click(button());
+    expect(input.value).toBe("next");
+  });
+
+  it("keeps what was typed while dictating", async () => {
+    const { user, input } = setupVariant("simple");
+    await user.click(button());
+    const rec = FakeRecognition.all[0] as FakeRecognition;
+    act(() => rec.emit(0, { transcript: "hello", final: true }));
+    await user.type(input, "!");
+    act(() => rec.emit(1, { transcript: " there", final: true }));
+    expect(input.value).toBe("hello! there");
+    await user.type(input, "?");
+    await user.click(button());
+    expect(input.value).toBe("hello! there?");
+  });
+
+  it("leaves the field alone when dictation ends by itself after a send", async () => {
+    const { user, input } = setupVariant("simple");
+    await user.click(button());
+    const rec = FakeRecognition.all[0] as FakeRecognition;
+    act(() => rec.emit(0, { transcript: "hello", final: true }));
+    await user.type(input, "{Enter}");
+    act(() => rec.onend?.());
+    expect(input.value).toBe("");
+  });
 });
