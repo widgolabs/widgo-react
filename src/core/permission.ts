@@ -232,12 +232,13 @@ export function createPermission(options: PermissionOptions): PermissionStore {
   let unwatch: (() => void)[] = [];
 
   function commit(next: Statuses, extra: Partial<AccessState> = {}) {
-    const old = store.get().permissions;
+    const { permissions: old, retries } = store.get();
+    const same = kinds.every((k) => old[k] === next[k]);
     store.set({
       status: ORDER.find((s) => kinds.some((k) => next[k] === s)) ?? "granted",
-      permissions: kinds.some((k) => old[k] !== next[k]) ? next : old,
+      permissions: same ? old : next,
       prompting: false,
-      retries: 0,
+      retries: same ? retries : 0,
       ...extra,
     });
   }
@@ -266,7 +267,7 @@ export function createPermission(options: PermissionOptions): PermissionStore {
     const mine = live;
     const now = await queryAll();
     if (!mine || mine !== live || running) return;
-    const { status, permissions, retries } = store.get();
+    const { status, permissions } = store.get();
     const next: Statuses = {};
     kinds.forEach((k, i) => {
       const answer = now[i] as Answer;
@@ -279,8 +280,7 @@ export function createPermission(options: PermissionOptions): PermissionStore {
         (old === "checking" || (changed && old !== "granted") ? fromAnswer(answer) : old);
     });
     if (wanted && status !== "granted" && now.every((a) => a === "granted")) return run(true);
-    const same = kinds.every((k) => next[k] === permissions[k]);
-    commit(next, same ? { retries } : {});
+    commit(next);
   }
 
   /** `quiet` when access came back by itself: every permission is granted, so nothing prompts. */
@@ -379,8 +379,7 @@ export function createPermission(options: PermissionOptions): PermissionStore {
     getState: store.get,
     subscribe: store.subscribe,
     start() {
-      session += 1;
-      live = session;
+      live = ++session;
       // A request that was cut off by a stop never reports back.
       if (store.get().status === "asking") commit(every("checking"));
       const back = () => {

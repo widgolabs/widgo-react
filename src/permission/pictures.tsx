@@ -22,12 +22,17 @@ const GLYPH: Partial<Record<PermissionDrawing, string>> = {
   more: "M12 4.5v.01M12 12v.01M12 19.5v.01",
 };
 
-const Cursor = ({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) => (
+const BG = "var(--widgo-bg, #fff)";
+const INK = "var(--widgo-fg, #000)";
+const LINE = "var(--widgo-border, #ddd)";
+const SOFT = "var(--widgo-surface, #eee)";
+
+const Cursor = ({ transform }: { transform?: string }) => (
   <path
     d={CURSOR}
-    transform={`translate(${x} ${y}) scale(${scale})`}
-    fill="var(--widgo-fg, #000)"
-    stroke="var(--widgo-bg, #fff)"
+    transform={transform}
+    fill={INK}
+    stroke={BG}
     strokeWidth="1.5"
     strokeLinejoin="round"
   />
@@ -65,7 +70,7 @@ export const PromptSketch = ({ allow }: { allow: string }): React.JSX.Element =>
           {allow}
           {/* biome-ignore lint/a11y/noSvgWithoutTitle: the whole sketch is aria-hidden */}
           <svg viewBox="-1 -1 16 22" width="18" height="25">
-            <Cursor x={0} y={0} />
+            <Cursor />
           </svg>
         </b>
       </div>
@@ -88,11 +93,8 @@ export const Arrow = (): React.JSX.Element => (
   </svg>
 );
 
-const BG = "var(--widgo-bg, #fff)";
-const LINE = "var(--widgo-border, #ddd)";
-const SOFT = "var(--widgo-surface, #eee)";
-const bar = (x: number, y: number, width: number, height = 10) => (
-  <rect key={`${x} ${y}`} x={x} y={y} width={width} height={height} rx={height / 2} fill={LINE} />
+const bar = (x: number, y: number, width: number, height = 10, fill = LINE) => (
+  <rect key={`${x} ${y}`} x={x} y={y} width={width} height={height} rx={height / 2} fill={fill} />
 );
 
 /** Part of a browser or settings window, with a magnifier over the control to press. */
@@ -107,8 +109,6 @@ export function ZoomDrawing({
   const settings = drawing === "settings";
   // The menu sits at the end of the bar; every other icon at its start.
   const end = drawing === "more";
-  const [cx, cy] = settings ? [180, 168] : end ? [204, 128] : [112, 128];
-  const glyph = GLYPH[drawing] ?? KIND_ICON[kind];
   return (
     <div data-widgo-pm-zoom="" aria-hidden="true">
       {/* biome-ignore lint/a11y/noSvgWithoutTitle: aria-hidden; the steps say the same in words */}
@@ -130,7 +130,7 @@ export function ZoomDrawing({
           ) : (
             <>
               <path d="M48 112h560" stroke={LINE} />
-              <rect x={end ? 100 : 66} y="78" width="480" height="22" rx="11" fill={SOFT} />
+              {bar(end ? 100 : 66, 78, 480, 22, SOFT)}
               {bar(end ? 116 : 92, 84, 110)}
               {bar(72, 142, 150, 14)}
               {bar(72, 172, 230)}
@@ -140,60 +140,49 @@ export function ZoomDrawing({
             </>
           )}
         </g>
-        <clipPath id={clip}>
-          <circle cx={cx} cy={cy} r="74" />
-        </clipPath>
-        <circle cx={cx} cy={cy} r="74" fill={BG} />
-        <g clipPath={`url(#${clip})`}>
-          {settings ? (
-            <>
-              <rect x={cx - 56} y={cy - 18} width="36" height="36" rx="10" fill={SOFT} />
-              {bar(cx - 12, cy - 5, 26)}
-              <rect
-                x={cx + 20}
-                y={cy - 12}
-                width="42"
-                height="24"
-                rx="12"
-                fill="var(--widgo-fg, #000)"
-              />
-              <circle cx={cx + 50} cy={cy} r="9" fill={BG} />
-              <path d={`M${cx - 80} ${cy - 38}h160M${cx - 80} ${cy + 38}h160`} stroke={LINE} />
-            </>
-          ) : (
-            <>
-              <rect
-                x={end ? cx - 260 : cx - 52}
-                y={cy - 36}
-                width={end ? 228 : 260}
-                height="72"
-                rx="36"
-                fill={SOFT}
-              />
-              {!end && bar(cx + 36, cy - 8, 120, 16)}
-            </>
-          )}
-        </g>
-        {!settings && (
-          <g
-            transform={`translate(${cx - 24} ${cy - 24}) scale(2)`}
-            fill="none"
-            stroke="var(--widgo-fg, #000)"
-            strokeWidth={end ? 3.5 : 1.75}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d={glyph} />
-            {drawing === "crossed" && (
+        {/* The magnifier, drawn around its own centre. */}
+        <g transform={`translate(${settings ? "180 168" : end ? "204 128" : "112 128"})`}>
+          <clipPath id={clip}>
+            <circle r="74" />
+          </clipPath>
+          <circle r="74" fill={BG} />
+          <g clipPath={`url(#${clip})`}>
+            {settings ? (
               <>
-                <path d="M3 2l19 19" stroke={SOFT} strokeWidth="5" />
-                <path d="M3 3l18 18" />
+                <rect x="-56" y="-18" width="36" height="36" rx="10" fill={SOFT} />
+                {bar(-12, -5, 26)}
+                {bar(20, -12, 42, 24, INK)}
+                <circle cx="50" r="9" fill={BG} />
+                <path d="M-80-38H80M-80 38H80" stroke={LINE} />
+              </>
+            ) : (
+              <>
+                {end ? bar(-260, -36, 228, 72, SOFT) : bar(-52, -36, 260, 72, SOFT)}
+                {!end && bar(36, -8, 120, 16)}
               </>
             )}
           </g>
-        )}
-        <circle cx={cx} cy={cy} r="74" fill="none" stroke={LINE} strokeWidth="7" />
-        <Cursor x={settings ? cx + 42 : cx + 14} y={cy + 12} scale={1.6} />
+          {!settings && (
+            <g
+              transform="translate(-24 -24) scale(2)"
+              fill="none"
+              stroke={INK}
+              strokeWidth={end ? 3.5 : 1.75}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d={GLYPH[drawing] ?? KIND_ICON[kind]} />
+              {drawing === "crossed" && (
+                <>
+                  <path d="M3 2l19 19" stroke={SOFT} strokeWidth="5" />
+                  <path d="M3 3l18 18" />
+                </>
+              )}
+            </g>
+          )}
+          <circle r="74" fill="none" stroke={LINE} strokeWidth="7" />
+          <Cursor transform={`translate(${settings ? 42 : 14} 12) scale(1.6)`} />
+        </g>
       </svg>
     </div>
   );
