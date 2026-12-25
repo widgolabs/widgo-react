@@ -7,7 +7,8 @@ test.skip(({ browserName }) => browserName !== "chromium", "only Chromium counts
 type Example = { leaks: { names: string[]; cycle(name: string, times: number): Promise<void> } };
 
 const WARM = 15;
-const CYCLES = 60;
+// React remembers one unmounted root, with its 143 listeners. More rounds than that tell it from a leak.
+const CYCLES = 200;
 const names = [
   "chat",
   "chat, typewriter",
@@ -29,6 +30,7 @@ test("every widget on the page is measured", async ({ page }) => {
 
 for (const name of names) {
   test(`${name} leaves nothing behind when it is unmounted`, async ({ page }) => {
+    test.slow();
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto("/leaks.html");
