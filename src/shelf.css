@@ -396,14 +396,11 @@
 }
 /* Where Compare doesn't fit beside it, that takes the next line for itself. */
 [data-variant="bar"] [data-widgo-sh-text] {
-  flex: 999;
+  flex: 999 1 auto;
   display: grid;
   align-content: center;
   min-width: 7em;
   min-height: 40px;
-}
-[data-variant="bar"][data-dragging] [data-widgo-sh-text] {
-  flex-basis: auto;
 }
 [data-variant="bar"] [data-widgo-sh-compare] {
   flex-grow: 1;

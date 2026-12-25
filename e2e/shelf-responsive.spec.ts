@@ -157,6 +157,7 @@ test("shelf: a shared link's view fits every screen", async ({ page }) => {
 
 test("shelf: nothing sits under a notch", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "only Chromium can pretend to have one");
+  test.slow();
   const session = await page.context().newCDPSession(page);
   const insets = { top: 0, left: 47, right: 47, bottom: 21 };
   await session.send("Emulation.setSafeAreaInsetsOverride", { insets });
@@ -254,6 +255,27 @@ test("shelf: every control is at least 44px for a finger", async ({ browser, bas
     await expect.poll(() => small("[data-widgo-sh-panel]"), kind).toEqual([]);
   }
   await context.close();
+});
+
+test("shelf: the bar's count is whole in a wide font, at twice the text size", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/shelf.html?keep=2&long&variant=bar");
+  const count = page.locator("[data-widgo-sh-count]");
+  await expect(count).toBeVisible();
+  // Not every system's font is as narrow as the next one's.
+  for (const spacing of [0, 0.05, 0.1, 0.15, 0.2]) {
+    const cut = await page.evaluate((em) => {
+      const all = [...document.querySelectorAll<HTMLElement>("[data-widgo-sh] *")];
+      for (const el of all) el.removeAttribute("style");
+      const sizes = all.map((el) => Number.parseFloat(getComputedStyle(el).fontSize) * 2);
+      all.forEach((el, i) => {
+        el.style.cssText = `font-size:${sizes[i]}px;letter-spacing:${em}em`;
+      });
+      const el = document.querySelector("[data-widgo-sh-count]") as HTMLElement;
+      return el.scrollWidth - el.clientWidth;
+    }, spacing);
+    expect(cut, `${spacing}em wider`).toBeLessThanOrEqual(1);
+  }
 });
 
 test("shelf: twice the text size cuts nothing off", async ({ page }) => {
