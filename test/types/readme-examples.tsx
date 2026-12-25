@@ -23,6 +23,7 @@ import {
 } from "../../src/index";
 import { Markdown } from "../../src/markdown";
 import { Permission, permissionGuides, usePermission } from "../../src/permission";
+import { KeepButton, Shelf, type ShelfEntry, ShelfItem, useShelf } from "../../src/shelf";
 
 // Quick start
 export function QuickStart(): React.JSX.Element {
@@ -514,5 +515,66 @@ export function MyCatchUp({ items }: { items?: WhileAwayItem[] }): React.JSX.Ele
         Got it
       </button>
     </aside>
+  );
+}
+
+// Shelf
+const laptops: ShelfEntry[] = [
+  {
+    id: "air-13",
+    title: "Air 13",
+    image: "/laptops/air-13.webp",
+    href: "/laptops/air-13",
+    fields: { price: "€1,199", weight: "1.24 kg", ports: 2 },
+  },
+  {
+    id: "pro-14",
+    title: "Pro 14",
+    image: "/laptops/pro-14.webp",
+    href: "/laptops/pro-14",
+    fields: { price: "€1,999", weight: "1.6 kg", ports: 2 },
+  },
+];
+
+export function Laptops(): React.JSX.Element {
+  return (
+    <>
+      {laptops.map((laptop) => (
+        <ShelfItem key={laptop.id} item={laptop}>
+          <a href={laptop.href}>{laptop.title}</a>
+          <KeepButton item={laptop} />
+        </ShelfItem>
+      ))}
+      <Shelf
+        fields={[
+          { key: "price", label: "Price" },
+          { key: "weight", label: "Weight" },
+          { key: "ports", label: "Ports" },
+        ]}
+      />
+    </>
+  );
+}
+
+export function ShelfCount(): React.JSX.Element {
+  const shelf = useShelf();
+  return (
+    <button type="button" onClick={shelf.clear}>
+      Forget all {shelf.items.length}
+    </button>
+  );
+}
+
+export function SharedShelf(): React.JSX.Element {
+  return <Shelf share={{ resolve: (ids) => laptops.filter((l) => ids.includes(l.id)) }} />;
+}
+
+export function OwnComparePage(): React.JSX.Element {
+  const router = useRouter();
+  return (
+    <Shelf
+      compare={false}
+      onCompare={(items) => router.push(`/compare?ids=${items.map((i) => i.id).join()}`)}
+    />
   );
 }

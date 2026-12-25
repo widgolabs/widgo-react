@@ -12,6 +12,7 @@ const clientEntries = new Set([
   "checklist/index",
   "permission/index",
   "away/index",
+  "shelf/index",
 ]);
 
 export default defineConfig({
@@ -28,6 +29,7 @@ export default defineConfig({
     "checklist/index": "src/checklist/index.tsx",
     "permission/index": "src/permission/index.tsx",
     "away/index": "src/away/index.tsx",
+    "shelf/index": "src/shelf/index.tsx",
   },
   format: "esm",
   platform: "neutral",
@@ -43,6 +45,7 @@ export default defineConfig({
     { from: "src/checklist.css", to: "dist" },
     { from: "src/permission.css", to: "dist" },
     { from: "src/away.css", to: "dist" },
+    { from: "src/shelf.css", to: "dist" },
   ],
   outputOptions: {
     // The pieces every widget shares stay in one chunk, so a new widget importing only some of

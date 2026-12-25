@@ -83,6 +83,13 @@
     "gzip": true
   },
   {
+    "name": "shelf",
+    "path": "dist/shelf/index.js",
+    "limit": "10.25 KB",
+    "ignore": ["react", "react-dom"],
+    "gzip": true
+  },
+  {
     "name": "styles.css",
     "path": "dist/styles.css",
     "limit": "7.75 KB",
@@ -142,6 +149,13 @@
     "name": "away.css",
     "path": "dist/away.css",
     "limit": "3 KB",
+    "rolldown": false,
+    "gzip": true
+  },
+  {
+    "name": "shelf.css",
+    "path": "dist/shelf.css",
+    "limit": "6 KB",
     "rolldown": false,
     "gzip": true
   }
