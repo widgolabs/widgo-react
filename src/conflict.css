@@ -359,7 +359,7 @@
   [data-widgo-cf] [data-widgo-cf-heads] span {
     display: inline;
   }
-  [data-widgo-cf][data-placement="dialog"] [data-widgo-cf-heads] {
+  [data-widgo-cf][data-placement="dialog"] [data-widgo-cf-heads]:not([data-tall]) {
     position: sticky;
     top: 0;
     z-index: 1;
@@ -397,7 +397,7 @@
     flex: none;
     overflow: visible;
   }
-  [data-widgo-cf][data-placement="dialog"] [data-widgo-cf-heads] {
+  [data-widgo-cf][data-placement="dialog"] [data-widgo-cf-heads]:not([data-tall]) {
     position: static;
   }
 }

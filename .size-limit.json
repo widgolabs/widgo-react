@@ -92,7 +92,7 @@
   {
     "name": "conflict",
     "path": "dist/conflict/index.js",
-    "limit": "7.75 KB",
+    "limit": "7.85 KB",
     "ignore": ["react", "react-dom"],
     "gzip": true
   },

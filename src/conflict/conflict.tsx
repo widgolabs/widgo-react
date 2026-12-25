@@ -213,16 +213,7 @@ export function Conflict<T extends object>(props: ConflictProps<T>): React.JSX.E
                 <Review view={view} clashes={clashes} onChange={(to) => go(to, { once: true })} />
               ) : (
                 <>
-                  <div data-widgo-cf-heads="">
-                    {SIDES.map((side) => (
-                      <div key={side}>
-                        <span>{labels[side]}</span>
-                        <ActionButton data-widgo-cf-all="" onAction={() => store.chooseAll(side)}>
-                          {side === "mine" ? labels.allMine : labels.allTheirs}
-                        </ActionButton>
-                      </div>
-                    ))}
-                  </div>
+                  <Heads view={view} />
                   {clashes.map((c) => (
                     <Choices key={c.key} view={view} clash={c} />
                   ))}
@@ -261,6 +252,40 @@ export function Conflict<T extends object>(props: ConflictProps<T>): React.JSX.E
           }
         />
       </Panel>
+    </div>
+  );
+}
+
+/** Whose column is whose, and a button to take all of it. */
+function Heads({ view }: { view: View }): React.JSX.Element {
+  const { store, labels } = view;
+  const ref = useRef<HTMLDivElement>(null);
+  useIsoLayoutEffect(() => {
+    const heads = ref.current as HTMLElement;
+    const body = heads.closest("[data-widgo-cf-body]") as HTMLElement;
+    if (typeof ResizeObserver === "undefined") return;
+    // They stay while the choices scroll, unless large text makes them take the room for those.
+    const observer = new ResizeObserver(() => {
+      const height = heads.offsetHeight;
+      const tall = height * 4 > body.clientHeight;
+      heads.toggleAttribute("data-tall", tall);
+      // What gets focus is scrolled clear of them.
+      body.style.scrollPaddingTop = `${tall ? 0 : height}px`;
+    });
+    observer.observe(heads);
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={ref} data-widgo-cf-heads="">
+      {SIDES.map((side) => (
+        <div key={side}>
+          <span>{labels[side]}</span>
+          <ActionButton data-widgo-cf-all="" onAction={() => store.chooseAll(side)}>
+            {side === "mine" ? labels.allMine : labels.allTheirs}
+          </ActionButton>
+        </div>
+      ))}
     </div>
   );
 }

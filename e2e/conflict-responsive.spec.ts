@@ -181,8 +181,8 @@ test("conflict: every control is at least 44px for a finger", async ({ browser, 
 test("conflict: twice the text size cuts nothing off", async ({ page }) => {
   test.slow();
   /** As a browser's text-only zoom does it. */
-  const zoom = () =>
-    page.evaluate(() => {
+  const zoom = (spacing: string) =>
+    page.evaluate((spacing) => {
       const all = [...document.querySelectorAll<HTMLElement>("[data-widgo-cf] *")];
       const sizes = all.map((el) => {
         const { fontSize, lineHeight } = getComputedStyle(el);
@@ -191,19 +191,44 @@ test("conflict: twice the text size cuts nothing off", async ({ page }) => {
       all.forEach((el, i) => {
         el.style.fontSize = `${sizes[i]?.[0]}px`;
         el.style.lineHeight = `${sizes[i]?.[1]}px`;
+        el.style.letterSpacing = spacing;
       });
-    });
+    }, spacing);
   for (const [width, height] of [SIZES[0], SIZES[3], SIZES[4]]) {
     await page.setViewportSize({ width, height });
     for (const variant of VARIANTS) {
-      await page.goto(
-        `/conflict.html?variant=${variant}&state=${variant === "steps" ? "review" : "open"}&long`,
-      );
-      await fits(page, `${variant} at ${width}x${height}`);
-      await zoom();
-      await fits(page, `${variant} zoomed at ${width}x${height}`);
+      // The second stands for a system font that is wider than this one's.
+      for (const spacing of ["0em", "0.08em"]) {
+        await page.goto(
+          `/conflict.html?variant=${variant}&state=${variant === "steps" ? "review" : "open"}&long`,
+        );
+        await fits(page, `${variant} at ${width}x${height}`);
+        await zoom(spacing);
+        await fits(page, `${variant} zoomed at ${width}x${height}, ${spacing}`);
+      }
     }
   }
+});
+
+test("conflict: the column heads don't cover what gets focus", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 500 });
+  await page.goto("/conflict.html?variant=sides&state=open");
+  await expect(panel(page)).toHaveAttribute("data-state", "open");
+  const covered = () =>
+    page.evaluate(() => {
+      const body = document.querySelector("[data-widgo-cf-body]") as HTMLElement;
+      if (body.scrollHeight <= body.clientHeight) return ["nothing scrolls"];
+      const heads = document.querySelector("[data-widgo-cf-heads]") as HTMLElement;
+      if (getComputedStyle(heads).position !== "sticky") return ["the heads don't stay"];
+      return [...body.querySelectorAll("input")].flatMap((el, i) => {
+        body.scrollTop = body.scrollHeight;
+        // As far as Safari and Firefox go for a focused field.
+        el.scrollIntoView({ block: "nearest", behavior: "instant" });
+        const over = heads.getBoundingClientRect().bottom - el.getBoundingClientRect().top;
+        return over > 0.5 ? [`choice ${i} by ${Math.round(over)}px`] : [];
+      });
+    });
+  await expect.poll(covered).toEqual([]);
 });
 
 test("conflict: the name of a field stands beside its value where there is room", async ({

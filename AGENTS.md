@@ -32,7 +32,7 @@ Change behaviour only by changing the spec first, in the same PR.
    | `permission`     | 9 KB     |
    | `away`           | 4.25 KB  |
    | `shelf`          | 10.25 KB |
-   | `conflict`       | 7.75 KB  |
+   | `conflict`       | 7.85 KB  |
    | `styles.css`     | 7.75 KB  |
    | `motion.css`     | 1.5 KB   |
    | `tools.css`      | 2.5 KB   |

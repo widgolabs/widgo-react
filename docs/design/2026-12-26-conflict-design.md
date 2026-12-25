@@ -280,8 +280,12 @@ another (`conflict-merge`).
 
 | Entry          | Target | Measured | Budget  |
 | -------------- | ------ | -------- | ------- |
-| `conflict`     | 6 KB   | 7 653 B  | 7.75 KB |
-| `conflict.css` | 3.5 KB | 3 834 B  | 4 KB    |
+| `conflict`     | 6 KB   | 7 809 B  | 7.85 KB |
+| `conflict.css` | 3.5 KB | 3 837 B  | 4 KB    |
+
+The `conflict` budget went from 7.75 to 7.85 KB for measuring the column heads of
+`sides`: they stay in view while the choices scroll, and at large text sizes they
+covered the choices, and what had focus.
 
 Both are over. The JS is the merge and its equality, the store that merges again,
 word marking and three structures, plus the shared dialog and button. In the

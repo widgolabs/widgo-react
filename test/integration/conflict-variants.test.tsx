@@ -56,6 +56,43 @@ describe("sides", () => {
     expect(radio("Name", /^Yours/).checked).toBe(true);
   });
 
+  it("keeps the column heads in view only while they are small", async () => {
+    let measure = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: () => void) {
+          measure = cb;
+        }
+        observe() {}
+        disconnect = disconnect;
+      },
+    );
+    try {
+      const { unmount } = await show();
+      const heads = part("heads") as HTMLElement;
+      const body = part("body") as HTMLElement;
+      const size = (height: number) => {
+        Object.defineProperty(heads, "offsetHeight", { value: height, configurable: true });
+        Object.defineProperty(body, "clientHeight", { value: 400, configurable: true });
+        measure();
+      };
+      size(60);
+      expect(heads.hasAttribute("data-tall")).toBe(false);
+      expect(body.style.scrollPaddingTop).toBe("60px");
+      size(300);
+      expect(heads.hasAttribute("data-tall")).toBe(true);
+      expect(body.style.scrollPaddingTop).toBe("0px");
+      size(60);
+      expect(heads.hasAttribute("data-tall")).toBe(false);
+      unmount();
+      expect(disconnect).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("marks the words that differ", async () => {
     await show();
     const [yours, others] = parts("choice").slice(-3) as [HTMLElement, HTMLElement];
