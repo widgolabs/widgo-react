@@ -18,18 +18,21 @@ const PARSE_MS = 120;
 
 type Renderer = ComponentType<{ text: string }>;
 
-/** True while the reader asks for less movement, read once for an initial SSR-safe value. */
-function useReducedMotion(): boolean {
+/**
+ * True while the reader asks for less movement, read once for an initial SSR-safe value. Follows
+ * later changes only while `watch` is set, so a long chat doesn't hold a listener per reply.
+ */
+function useReducedMotion(watch: boolean): boolean {
   const query = "(prefers-reduced-motion: reduce)";
   const [reduce, setReduce] = useState(() => matches(query));
   useEffect(() => {
-    if (typeof matchMedia !== "function") return;
+    if (!watch || typeof matchMedia !== "function") return;
     const list = matchMedia(query);
     const sync = () => setReduce(list.matches);
     sync();
     list.addEventListener?.("change", sync);
     return () => list.removeEventListener?.("change", sync);
-  }, []);
+  }, [watch]);
   return reduce;
 }
 
@@ -52,7 +55,10 @@ function Typewriter({
   const streaming = useRef(live);
   arrived.current = text;
   streaming.current = live;
+  // The timer runs only while text is waiting, so an idle chat does no work.
+  const typing = shown < text.length;
   useEffect(() => {
+    if (!typing) return;
     const timer = setInterval(() => {
       setShown((seen) => {
         const full = arrived.current.length;
@@ -67,7 +73,7 @@ function Typewriter({
       });
     }, TICK_MS);
     return () => clearInterval(timer);
-  }, []);
+  }, [typing]);
   const visible = text.slice(0, Math.min(shown, text.length));
   if (!visible) return null;
   return Markdown ? (
@@ -172,7 +178,7 @@ export function ReplyText({
   animation,
   live,
 }: ReplyTextProps): ReactElement {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotion(animation === "typewriter" || (live && animation !== "none"));
   if (!reduce && animation === "typewriter") {
     return <Typewriter text={text} live={live} Markdown={Markdown} />;
   }

@@ -196,4 +196,36 @@ describe("reply animation", () => {
     });
     expect(q("[data-widgo-counted]")?.textContent).toBe(full);
   });
+
+  it("runs the typewriter's timer only while there is text left to show", async () => {
+    vi.useFakeTimers();
+    const { chat, emit, end } = widget({
+      replyAnimation: "typewriter",
+      initialMessages: [msg({ id: "old" }), msg({ id: "older" })],
+    });
+    await act(async () => vi.advanceTimersByTime(1000));
+    expect(vi.getTimerCount()).toBe(0);
+    act(() => chat.send("hi"));
+    await act(async () => emit("Hello"));
+    act(() => vi.advanceTimersByTime(16 * 10));
+    // Caught up, then more text: it starts again.
+    await act(async () => emit(" again"));
+    act(() => vi.advanceTimersByTime(16 * 10));
+    expect(qa('[data-role="assistant"]').at(-1)?.textContent).toBe("Hello again");
+    await act(async () => end());
+    act(() => vi.advanceTimersByTime(1000));
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("watches the motion preference only for replies that can animate", () => {
+    const addEventListener = vi.fn();
+    vi.stubGlobal("matchMedia", (media: string) => ({
+      matches: false,
+      media,
+      addEventListener,
+      removeEventListener: () => undefined,
+    }));
+    widget({ initialMessages: [msg({ id: "a" }), msg({ id: "b" })] });
+    expect(addEventListener).not.toHaveBeenCalled();
+  });
 });
