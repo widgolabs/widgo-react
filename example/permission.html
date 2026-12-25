@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Weekly planning · Roundtable</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --page: light-dark(#fafafa, #0e0e10);
+        --card: light-dark(#fff, #18181b);
+        --line: light-dark(#e4e4e7, #2f2f35);
+        --ink: light-dark(#18181b, #f4f4f5);
+        --quiet: light-dark(#63636b, #a1a1aa);
+      }
+      body {
+        margin: 0;
+        font: 400 15px/23px "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color: var(--ink);
+        background: var(--page);
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 14px 24px;
+        font-size: 14px;
+        color: var(--quiet);
+        border-bottom: 1px solid var(--line);
+      }
+      header b {
+        margin-inline-end: auto;
+        color: var(--ink);
+      }
+      @media (max-width: 480px) {
+        header span {
+          display: none;
+        }
+      }
+      main {
+        display: grid;
+        gap: 20px;
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 40px 20px 80px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 26px;
+        line-height: 34px;
+        letter-spacing: -0.02em;
+      }
+      main p {
+        margin: 0;
+      }
+      .quiet {
+        color: var(--quiet);
+      }
+      .stage {
+        display: grid;
+        place-items: center;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        color: #a1a1aa;
+        background: #18181b;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+      }
+      .stage video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .join {
+        justify-self: start;
+        height: 44px;
+        padding: 0 20px;
+        font: inherit;
+        font-weight: 600;
+        color: var(--page);
+        background: var(--ink);
+        border: 0;
+        border-radius: 12px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b>Roundtable</b>
+      <span>Meetings</span>
+      <span>Rooms</span>
+      <span>People</span>
+    </header>
+    <div id="app"></div>
+    <script type="module" src="/src/permission.tsx"></script>
+  </body>
+</html>

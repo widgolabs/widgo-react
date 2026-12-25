@@ -11,7 +11,8 @@
       "@widgo/react/feedback": ["../src/feedback/index.tsx"],
       "@widgo/react/consent": ["../src/consent/index.tsx"],
       "@widgo/react/changelog": ["../src/changelog/index.tsx"],
-      "@widgo/react/checklist": ["../src/checklist/index.tsx"]
+      "@widgo/react/checklist": ["../src/checklist/index.tsx"],
+      "@widgo/react/permission": ["../src/permission/index.tsx"]
     }
   },
   "include": ["src", "vite.config.ts"]
