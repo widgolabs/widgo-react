@@ -21,6 +21,7 @@ import {
   type Message,
 } from "../../src/index";
 import { Markdown } from "../../src/markdown";
+import { Permission, permissionGuides, usePermission } from "../../src/permission";
 
 // Quick start
 export function QuickStart(): React.JSX.Element {
@@ -380,5 +381,69 @@ export function Onboarding({ account }: { account: Account }): React.JSX.Element
       onComplete={() => track("onboarding_done")}
       onStepAction={(step) => track("onboarding_step", { step: step.id })}
     />
+  );
+}
+
+// Permission
+export function JoinCall({ join }: { join: (stream?: MediaStream) => void }): React.JSX.Element {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Join with camera
+      </button>
+      <Permission
+        permissions={[
+          { name: "camera", reason: "So your team can see you." },
+          { name: "microphone", reason: "So your team can hear you." },
+        ]}
+        open={open}
+        onOpenChange={setOpen}
+        onGrant={({ takeStream }) => join(takeStream())}
+      />
+    </>
+  );
+}
+
+declare function scan(stream?: MediaStream): void;
+export function ScanTicket(): React.JSX.Element {
+  return (
+    <Permission
+      permissions={[{ name: "camera", reason: "To scan the code on your ticket." }]}
+      placement="strip"
+      request={async () => ({
+        stream: await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }),
+      })}
+      onGrant={({ takeStream }) => scan(takeStream())}
+    />
+  );
+}
+
+export function GermanGuide(): React.JSX.Element {
+  return (
+    <Permission
+      permissions={[{ name: "microphone" }]}
+      placement="block"
+      guides={{
+        chrome: {
+          ...permissionGuides.chrome,
+          steps: [
+            "Klicken Sie links in der Adressleiste auf das Symbol „Websiteinformationen“.",
+            "Schalten Sie {permission} ein.",
+          ],
+        },
+      }}
+      labels={{ microphone: "Mikrofon", title: "{permission} einschalten", allow: "Erlauben" }}
+    />
+  );
+}
+
+export function NotifyButton(): React.JSX.Element | null {
+  const { status, request } = usePermission({ permissions: ["notifications"] });
+  if (status !== "ready" && status !== "dismissed") return null;
+  return (
+    <button type="button" onClick={() => void request()}>
+      Tell me when it's ready
+    </button>
   );
 }

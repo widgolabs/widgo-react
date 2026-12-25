@@ -1,7 +1,7 @@
 # @widgo/react
 
 Tiny, backend-agnostic React widgets: a chat, a feedback widget, a cookie consent
-banner, a changelog and an onboarding checklist. One import per
+banner, a changelog, an onboarding checklist and permission prompts. One import per
 widget, shared tokens and conventions, zero runtime dependencies.
 
 ```sh
@@ -642,6 +642,128 @@ next to a chat use `position="start"` or `inline`. `checklist.css` stands
 alone with the same tokens as the chat; add `[data-widgo-ck]` to your
 theming rule to recolour it too.
 
+## Permission
+
+Asks for the camera, microphone, location or notifications in your page's own
+words before the browser does, and shows people the way back after they blocked
+it. Its own entry, so the other widgets' users never load it. Open it from a
+press and use what `onGrant` hands you:
+
+```tsx
+import { Permission } from "@widgo/react/permission";
+import "@widgo/react/permission.css";
+import { useState } from "react";
+
+function JoinCall({ join }: { join: (stream?: MediaStream) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Join with camera
+      </button>
+      <Permission
+        permissions={[
+          { name: "camera", reason: "So your team can see you." },
+          { name: "microphone", reason: "So your team can hear you." },
+        ]}
+        open={open}
+        onOpenChange={setOpen}
+        onGrant={({ takeStream }) => join(takeStream())}
+      />
+    </>
+  );
+}
+```
+
+**Nothing prompts until somebody presses Allow.** When access is already there,
+opening it shows nothing and goes straight to `onGrant`, so one button serves new
+and returning visitors.
+
+**Take the stream inside `onGrant`.** `takeStream()` returns the stream the
+browser just gave, so nobody is asked twice; `position` is the location. A stream
+you don't take before the callback returns is stopped, so no camera light stays
+on.
+
+When access is blocked, the widget shows numbered steps for the visitor's own
+browser and watches for the change: once access is back it carries on by itself,
+and "I've turned it on" tries again where the browser doesn't say. Steps appear
+only for a block they can fix. A missing or busy device, an insecure page, an
+unsupported browser or a frame that isn't allowed to ask gets a plain
+explanation instead.
+
+| Prop        | Values                                              | Default   |
+| ----------- | --------------------------------------------------- | --------- |
+| `placement` | `dialog`, `strip` (one row in the page), `block`    | `dialog`  |
+| `ask`       | `reasons`, `picture`, `plain` (the dialog's look)   | `reasons` |
+| `hint`      | `drawing`, `arrow`, `none` (while the browser asks) | `drawing` |
+| `surface`   | `solid`, `glow`, `frosted`                          | `solid`   |
+| `theme`     | `light`, `dark`                                     | the OS    |
+
+`strip` and `block` sit in the page and need no `open`: their button asks, and
+opens the same guide after a block. `arrow` points at the browser's prompt in
+Chrome, Edge and Firefox on a computer, and falls back to `drawing` elsewhere.
+
+"Not now" closes it and calls `onDismiss`. Nothing is remembered unless you pass
+a `storageKey`. `onStatusChange` reports every state, per permission. `title`,
+`description` and `labels` change the copy, and `request` replaces the browser
+call when you need your own constraints; reject with the browser's error:
+
+```tsx
+<Permission
+  permissions={[{ name: "camera", reason: "To scan the code on your ticket." }]}
+  placement="strip"
+  request={async () => ({
+    stream: await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }),
+  })}
+  onGrant={({ takeStream }) => scan(takeStream())}
+/>;
+```
+
+The steps come from the browsers' own help pages. Firefox for Android, Samsung
+Internet and browsers we don't know get general advice, and pages opened inside
+another app are told to open a real browser. Replace or translate any of them
+with `guides`; `permissionGuides` holds the built-in ones:
+
+```tsx
+import { Permission, permissionGuides } from "@widgo/react/permission";
+
+<Permission
+  permissions={[{ name: "microphone" }]}
+  placement="block"
+  guides={{
+    chrome: {
+      ...permissionGuides.chrome,
+      steps: [
+        "Klicken Sie links in der Adressleiste auf das Symbol „Websiteinformationen“.",
+        "Schalten Sie {permission} ein.",
+      ],
+    },
+  }}
+  labels={{ microphone: "Mikrofon", title: "{permission} einschalten", allow: "Erlauben" }}
+/>;
+```
+
+`usePermission` is the same behaviour without the UI. Call `request` from a
+press:
+
+```tsx
+import { usePermission } from "@widgo/react/permission";
+
+function NotifyButton() {
+  const { status, request } = usePermission({ permissions: ["notifications"] });
+  if (status !== "ready" && status !== "dismissed") return null;
+  return (
+    <button type="button" onClick={() => void request()}>
+      Tell me when it's ready
+    </button>
+  );
+}
+```
+
+Inside an iframe the embedding page has to allow it, for example with
+`allow="camera; microphone"`. `permission.css` stands alone with the same tokens
+as the chat; add `[data-widgo-pm]` to your theming rule to recolour it too.
+
 ## Compose your own
 
 `ChatWidget` is built from `Chat.*` parts. Use them for a different layout:
@@ -974,25 +1096,27 @@ React 18.2 or newer is required.
 
 Gzipped, measured by `pnpm size`:
 
-| Entry                        | Size     | Budget   |
-| ---------------------------- | -------- | -------- |
-| `@widgo/react`               | 14.52 KB | 14.75 KB |
-| `@widgo/react/adapters`      | 998 B    | 1 KB     |
-| `@widgo/react/markdown`      | 1.03 KB  | 2.5 KB   |
-| `@widgo/react/emoji`         | 4.77 KB  | 6 KB     |
-| `@widgo/react/voice`         | 2.02 KB  | 3 KB     |
-| `@widgo/react/gif`           | 1.88 KB  | 2 KB     |
-| `@widgo/react/feedback`      | 4.63 KB  | 4.75 KB  |
-| `@widgo/react/consent`       | 3.64 KB  | 3.75 KB  |
-| `@widgo/react/changelog`     | 4.73 KB  | 4.75 KB  |
-| `@widgo/react/checklist`     | 4.09 KB  | 4.25 KB  |
-| `@widgo/react/styles.css`    | 7.67 KB  | 7.75 KB  |
-| `@widgo/react/motion.css`    | 758 B    | 1.5 KB   |
-| `@widgo/react/tools.css`     | 2.1 KB   | 2.5 KB   |
-| `@widgo/react/feedback.css`  | 3.52 KB  | 3.75 KB  |
-| `@widgo/react/consent.css`   | 2.82 KB  | 3 KB     |
-| `@widgo/react/changelog.css` | 3.84 KB  | 4 KB     |
-| `@widgo/react/checklist.css` | 3.67 KB  | 3.75 KB  |
+| Entry                         | Size     | Budget   |
+| ----------------------------- | -------- | -------- |
+| `@widgo/react`                | 14.52 KB | 14.75 KB |
+| `@widgo/react/adapters`       | 998 B    | 1 KB     |
+| `@widgo/react/markdown`       | 1.03 KB  | 2.5 KB   |
+| `@widgo/react/emoji`          | 4.77 KB  | 6 KB     |
+| `@widgo/react/voice`          | 2.02 KB  | 3 KB     |
+| `@widgo/react/gif`            | 1.88 KB  | 2 KB     |
+| `@widgo/react/feedback`       | 4.63 KB  | 4.75 KB  |
+| `@widgo/react/consent`        | 3.64 KB  | 3.75 KB  |
+| `@widgo/react/changelog`      | 4.73 KB  | 4.75 KB  |
+| `@widgo/react/checklist`      | 4.09 KB  | 4.25 KB  |
+| `@widgo/react/permission`     | 8.98 KB  | 9 KB     |
+| `@widgo/react/styles.css`     | 7.67 KB  | 7.75 KB  |
+| `@widgo/react/motion.css`     | 758 B    | 1.5 KB   |
+| `@widgo/react/tools.css`      | 2.1 KB   | 2.5 KB   |
+| `@widgo/react/feedback.css`   | 3.52 KB  | 3.75 KB  |
+| `@widgo/react/consent.css`    | 2.82 KB  | 3 KB     |
+| `@widgo/react/changelog.css`  | 3.84 KB  | 4 KB     |
+| `@widgo/react/checklist.css`  | 3.67 KB  | 3.75 KB  |
+| `@widgo/react/permission.css` | 3.35 KB  | 3.5 KB   |
 
 No runtime dependencies. `react` and `react-dom` are peers.
 
