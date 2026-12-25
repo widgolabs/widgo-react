@@ -1,9 +1,9 @@
 # @widgo/react
 
 Tiny, backend-agnostic React widgets: a chat, a feedback widget, a cookie consent
-banner, a changelog, an onboarding checklist, permission prompts and a "while you
-were away" catch-up. One import per widget, shared tokens and conventions, zero
-runtime dependencies.
+banner, a changelog, an onboarding checklist, permission prompts, a "while you were
+away" catch-up and a compare shelf. One import per widget, shared tokens and
+conventions, zero runtime dependencies.
 
 ```sh
 npm i @widgo/react
@@ -879,6 +879,129 @@ use `position="start"` or `inline`. `away.css` stands alone with the same
 tokens as the chat; add `[data-widgo-aw]` to your theming rule to recolour it
 too.
 
+## Shelf
+
+A shelf at the edge of the page where visitors keep things while they browse,
+then see them side by side: laptops, flats, flights, articles. Its own entry,
+so users of the other widgets never load it. Wrap each card in `ShelfItem`, put
+a `KeepButton` in it, and render one `Shelf`:
+
+```tsx
+import { KeepButton, Shelf, type ShelfEntry, ShelfItem } from "@widgo/react/shelf";
+import "@widgo/react/shelf.css";
+
+const laptops: ShelfEntry[] = [
+  {
+    id: "air-13",
+    title: "Air 13",
+    image: "/laptops/air-13.webp",
+    href: "/laptops/air-13",
+    fields: { price: "€1,199", weight: "1.24 kg", ports: 2 },
+  },
+  {
+    id: "pro-14",
+    title: "Pro 14",
+    image: "/laptops/pro-14.webp",
+    href: "/laptops/pro-14",
+    fields: { price: "€1,999", weight: "1.6 kg", ports: 2 },
+  },
+];
+
+export function Laptops() {
+  return (
+    <>
+      {laptops.map((laptop) => (
+        <ShelfItem key={laptop.id} item={laptop}>
+          <a href={laptop.href}>{laptop.title}</a>
+          <KeepButton item={laptop} />
+        </ShelfItem>
+      ))}
+      <Shelf
+        fields={[
+          { key: "price", label: "Price" },
+          { key: "weight", label: "Weight" },
+          { key: "ports", label: "Ports" },
+        ]}
+      />
+    </>
+  );
+}
+```
+
+Visitors drag a card to the shelf, throw it there, or press Keep. On touch a
+drag starts after a short hold, so a swipe still scrolls, and links inside a
+card keep working. Everything a drag does, `KeepButton` does with a click or a
+key. The shelf stays out of sight until something is dragged or kept.
+
+| Prop          | Values                                                    | Default         |
+| ------------- | --------------------------------------------------------- | --------------- |
+| `variant`     | `tray`, `stack`, `bar`, `edge`, `zone`                    | `tray`          |
+| `compare`     | `cards`, `table`, `false`                                 | `cards`         |
+| `fields`      | `{ key, label }[]`: the rows of the compare view          | `[]`            |
+| `differences` | `boolean`: make the rows that differ stand out            | `true`          |
+| `max`         | `number`                                                  | `4`             |
+| `position`    | `end`, `start`: the corner of `stack`, the side of `edge` | `end`           |
+| `storageKey`  | `string`, or `null` for memory only                       | `"widgo-shelf"` |
+| `surface`     | `solid`, `glow`, `frosted`                                | `solid`         |
+| `theme`       | `light`, `dark`                                           | the OS          |
+
+- `tray` is a small ledge at the bottom centre with the kept cards standing on
+  it, and `bar` is the same across the whole bottom edge. The cards make room
+  where an item is held, and it is inserted there.
+- `stack` is a pile in a corner, and `zone` only a count until something is
+  dragged, when a wide area appears that looks like an image upload. Pressing
+  either opens a list.
+- `edge` is a tab at the side with a column that slides out.
+
+`labels` changes the copy (the drop area's words are `drop`, `dropCount` and
+`full`), `open`, `defaultOpen` and `onOpenChange` control the
+compare view, and `onChange` gets the kept items after each change.
+
+**Kept items** are remembered in `localStorage` under `storageKey` and follow
+along in other tabs. The shelf, its items and its buttons find each other by
+that key, without a provider, so give them all the same one if you change it.
+`storageKey={null}` keeps them in memory until the page is reloaded. The hook
+reads and changes the same shelf from anywhere:
+
+```tsx
+import { useShelf } from "@widgo/react/shelf";
+
+function ShelfCount() {
+  const shelf = useShelf();
+  return (
+    <button type="button" onClick={shelf.clear}>
+      Forget all {shelf.items.length}
+    </button>
+  );
+}
+```
+
+**Share a comparison** with `share`: the compare view gets a "Copy link" button.
+The link carries ids only, and `resolve` turns them back into items. A visitor
+who opens it sees those items beside their own shelf, which changes only if they
+press "Keep these":
+
+```tsx
+<Shelf share={{ resolve: (ids) => laptops.filter((l) => ids.includes(l.id)) }} />;
+```
+
+**Your own compare page:** `compare={false}` leaves out the view, and
+`onCompare` gets the items when Compare is pressed with two or more:
+
+```tsx
+<Shelf
+  compare={false}
+  onCompare={(items) => router.push(`/compare?ids=${items.map((i) => i.id).join()}`)}
+/>;
+```
+
+`tray`, `bar` and `zone` sit at the bottom of the page and `stack` in the
+chat's corner; next to a chat use `variant="edge"` or `position="start"`. Add
+`data-widgo-no-drag` to anything inside a card that shouldn't start a drag.
+`shelf.css` stands alone with the same tokens as the chat; add
+`[data-widgo-sh]` and `[data-widgo-sh-keep]` to your theming rule to recolour
+the shelf and the Keep buttons too.
+
 ## Compose your own
 
 `ChatWidget` is built from `Chat.*` parts. Use them for a different layout:
@@ -1225,6 +1348,7 @@ Gzipped, measured by `pnpm size`:
 | `@widgo/react/checklist`      | 4.09 KB  | 4.25 KB  |
 | `@widgo/react/permission`     | 8.98 KB  | 9 KB     |
 | `@widgo/react/away`           | 4.21 KB  | 4.25 KB  |
+| `@widgo/react/shelf`          | 10.25 KB | 10.25 KB |
 | `@widgo/react/styles.css`     | 7.67 KB  | 7.75 KB  |
 | `@widgo/react/motion.css`     | 758 B    | 1.5 KB   |
 | `@widgo/react/tools.css`      | 2.1 KB   | 2.5 KB   |
@@ -1234,6 +1358,7 @@ Gzipped, measured by `pnpm size`:
 | `@widgo/react/checklist.css`  | 3.67 KB  | 3.75 KB  |
 | `@widgo/react/permission.css` | 3.35 KB  | 3.5 KB   |
 | `@widgo/react/away.css`       | 2.89 KB  | 3 KB     |
+| `@widgo/react/shelf.css`      | 6 KB     | 6 KB     |
 
 No runtime dependencies. `react` and `react-dom` are peers.
 

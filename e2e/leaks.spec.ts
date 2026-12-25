@@ -17,6 +17,8 @@ const names = [
   "checklist",
   "permission",
   "away",
+  "shelf, compare view open",
+  "shelf, in a drag",
 ];
 
 test("every widget on the page is measured", async ({ page }) => {

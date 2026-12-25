@@ -6,6 +6,7 @@ import { CookieConsent, createConsent } from "@widgo/react/consent";
 import { Feedback } from "@widgo/react/feedback";
 import { Markdown } from "@widgo/react/markdown";
 import { Permission } from "@widgo/react/permission";
+import { KeepButton, Shelf, type ShelfEntry, ShelfItem } from "@widgo/react/shelf";
 import "@widgo/react/styles.css";
 import "@widgo/react/motion.css";
 import "@widgo/react/feedback.css";
@@ -14,6 +15,7 @@ import "@widgo/react/changelog.css";
 import "@widgo/react/checklist.css";
 import "@widgo/react/permission.css";
 import "@widgo/react/away.css";
+import "@widgo/react/shelf.css";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { EmojiButton } from "../../src/emoji";
@@ -63,6 +65,29 @@ const reply = (replyAnimation?: "typewriter"): Case => {
   };
 };
 
+const laptop: ShelfEntry = { id: "air", title: "Air 13", fields: { price: "€1,199" } };
+const shelf = (variant: "tray" | "edge", open: boolean): Case => ({
+  element: () => (
+    <>
+      <ShelfItem item={laptop}>
+        <p>Air 13</p>
+        <KeepButton item={laptop} />
+      </ShelfItem>
+      <Shelf variant={variant} defaultOpen={open} fields={[{ key: "price", label: "Price" }]} />
+    </>
+  ),
+  act: () => {
+    if (open) return document.querySelector<HTMLElement>("[data-widgo-sh-keep]")?.click();
+    const card = document.querySelector("[data-widgo-sh-item] p") as Element;
+    const at = (type: string, clientX: number) =>
+      card.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, isPrimary: true, pointerType: "mouse", clientX }),
+      );
+    at("pointerdown", 20);
+    at("pointermove", 90);
+  },
+});
+
 const cases: Record<string, Case> = {
   chat: reply(),
   "chat, typewriter": reply("typewriter"),
@@ -105,6 +130,8 @@ const cases: Record<string, Case> = {
       />
     ),
   },
+  "shelf, compare view open": shelf("tray", true),
+  "shelf, in a drag": shelf("edge", false),
 };
 
 const frame = () => new Promise((r) => requestAnimationFrame(r));
