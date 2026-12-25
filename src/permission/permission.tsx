@@ -20,13 +20,13 @@ import { useAccess } from "./use-permission";
 
 type View = "ask" | "drawing" | "arrow" | "guide" | "problem";
 
-const NAMES: Partial<Record<BrowserInfo["browser"], string>> = {
-  chrome: "Chrome",
-  edge: "Edge",
-  firefox: "Firefox",
-  safari: "Safari",
-  samsung: "Samsung Internet",
-};
+/** The browser's own name; undefined when it isn't known. */
+const nameOf = ({ browser }: BrowserInfo): string | undefined =>
+  browser === "samsung"
+    ? "Samsung Internet"
+    : /^(in-app|other)$/.test(browser)
+      ? undefined
+      : capital(browser);
 const TAGS: Partial<Record<AccessStatus, keyof PermissionLabels>> = {
   granted: "tagAllowed",
   blocked: "tagBlocked",
@@ -213,13 +213,7 @@ export function Permission(props: PermissionProps): React.JSX.Element {
 
   const browser = idle ? undefined : thisBrowser();
   const say = (template: string, some: readonly PermissionKind[] = kinds, capitals = false) =>
-    sentence(
-      template,
-      some,
-      labels,
-      (browser && NAMES[browser.browser]) ?? labels.browser,
-      capitals,
-    );
+    sentence(template, some, labels, (browser && nameOf(browser)) ?? labels.browser, capitals);
   const reasons = permissions.flatMap((p) => p.reason ?? []).join(" ");
 
   /** The words for a state, the same in the dialog and in the page. */
@@ -243,28 +237,36 @@ export function Permission(props: PermissionProps): React.JSX.Element {
   }
 
   const waiting = status === "asking" && (hint === "none" || inPage);
-  const primary = (label: string) => (
-    <ActionButton
-      data-widgo-pm-allow=""
-      aria-disabled={status === "asking" || undefined}
-      onAction={press}
-    >
-      {label}
-    </ActionButton>
-  );
-  const later = (label: string = labels.later) => (
-    <ActionButton data-widgo-pm-later="" onAction={dismiss}>
-      {label}
-    </ActionButton>
-  );
+  const main = (action: string | null) => action && (waiting ? labels.waiting : action);
   /** Side by side, the main button comes last; stacked, first. */
-  const actions = (main: string | null | undefined, row: boolean, other?: string) => (
-    <div data-widgo-pm-actions="">
-      {row && later(other)}
-      {main && primary(main)}
-      {!row && later(other)}
-    </div>
+  const actions = (label: string | null, row: boolean) => {
+    const later = (
+      <ActionButton data-widgo-pm-later="" onAction={dismiss}>
+        {label ? labels.later : labels.done}
+      </ActionButton>
+    );
+    return (
+      <div data-widgo-pm-actions="">
+        {row && later}
+        {label && (
+          <ActionButton
+            data-widgo-pm-allow=""
+            aria-disabled={status === "asking" || undefined}
+            onAction={press}
+          >
+            {label}
+          </ActionButton>
+        )}
+        {!row && later}
+      </div>
+    );
+  };
+  const heading = (text: string, id = "t") => (
+    <h2 id={base + id} data-widgo-pm-title="">
+      {text}
+    </h2>
   );
+  const note = (text?: string) => text && <p data-widgo-pm-text="">{text}</p>;
   /** One row per permission, with its reason or what became of it. */
   const rows = (each?: AccessState["permissions"]) => (
     <ul data-widgo-pm-list="">
@@ -293,12 +295,6 @@ export function Permission(props: PermissionProps): React.JSX.Element {
     // The scene of this render, or the last one while closing or retrying.
     const now = visible && next ? access : scene.access;
     const { title, text, action } = words(now);
-    const heading = (t: string) => (
-      <h2 id={`${base}t`} data-widgo-pm-title="">
-        {t}
-      </h2>
-    );
-    const note = (t?: string) => t && <p data-widgo-pm-text="">{t}</p>;
     const each = kinds.length > 1 && rows(now.permissions);
 
     if (view === "drawing" || view === "arrow") {
@@ -352,15 +348,7 @@ export function Permission(props: PermissionProps): React.JSX.Element {
           {note(text)}
           {view === "problem" ? each : ask === "reasons" && rows()}
           {now.status === "dismissed" && note(labels.againText)}
-          {actions(
-            action && waiting
-              ? labels.waiting
-              : wide && action === labels.allow
-                ? say(labels.allowAll)
-                : action,
-            !wide,
-            action ? undefined : labels.done,
-          )}
+          {actions(main(wide && action === labels.allow ? say(labels.allowAll) : action), !wide)}
         </div>
       </>
     );
@@ -395,18 +383,10 @@ export function Permission(props: PermissionProps): React.JSX.Element {
             <Icon d={KIND_ICON[kinds[0] ?? "camera"]} />
           </span>
           <div data-widgo-pm-words="">
-            <h2 id={`${base}i`} data-widgo-pm-title="">
-              {place.title}
-            </h2>
-            {(status === "dismissed" ? labels.againText : place.text) && (
-              <p data-widgo-pm-text="">{status === "dismissed" ? labels.againText : place.text}</p>
-            )}
+            {heading(place.title, "i")}
+            {note(status === "dismissed" ? labels.againText : place.text)}
           </div>
-          {actions(
-            place.action && waiting ? labels.waiting : place.action,
-            placement === "strip",
-            place.action ? undefined : labels.done,
-          )}
+          {actions(main(place.action), placement === "strip")}
         </section>
       )}
       {present && (
