@@ -87,6 +87,7 @@ export default defineConfig({
         checklist: resolve(import.meta.dirname, "checklist.html"),
         permission: resolve(import.meta.dirname, "permission.html"),
         away: resolve(import.meta.dirname, "away.html"),
+        leaks: resolve(import.meta.dirname, "leaks.html"),
       },
     },
   },
