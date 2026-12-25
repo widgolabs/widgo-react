@@ -76,6 +76,13 @@
     "gzip": true
   },
   {
+    "name": "away",
+    "path": "dist/away/index.js",
+    "limit": "4.25 KB",
+    "ignore": ["react", "react-dom"],
+    "gzip": true
+  },
+  {
     "name": "styles.css",
     "path": "dist/styles.css",
     "limit": "7.75 KB",
@@ -128,6 +135,13 @@
     "name": "permission.css",
     "path": "dist/permission.css",
     "limit": "3.5 KB",
+    "rolldown": false,
+    "gzip": true
+  },
+  {
+    "name": "away.css",
+    "path": "dist/away.css",
+    "limit": "3 KB",
     "rolldown": false,
     "gzip": true
   }

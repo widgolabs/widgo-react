@@ -59,6 +59,14 @@ export default defineConfig({
         replacement: resolve(import.meta.dirname, "../src/permission.css"),
       },
       {
+        find: /^@widgo\/react\/away$/,
+        replacement: resolve(import.meta.dirname, "../src/away/index.tsx"),
+      },
+      {
+        find: /^@widgo\/react\/away\.css$/,
+        replacement: resolve(import.meta.dirname, "../src/away.css"),
+      },
+      {
         find: /^@widgo\/react\/styles\.css$/,
         replacement: resolve(import.meta.dirname, "../src/styles.css"),
       },
@@ -78,6 +86,7 @@ export default defineConfig({
         changelog: resolve(import.meta.dirname, "changelog.html"),
         checklist: resolve(import.meta.dirname, "checklist.html"),
         permission: resolve(import.meta.dirname, "permission.html"),
+        away: resolve(import.meta.dirname, "away.html"),
       },
     },
   },
