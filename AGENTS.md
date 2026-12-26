@@ -1,7 +1,7 @@
 # Widgo Chat — rules for contributors and agents
 
 `@widgo/react` is a small library of backend-agnostic React widgets (chat,
-feedback, cookie consent, changelog, onboarding checklist, permission, while-away catch-up, compare shelf and edit conflict), one entry per widget on a shared layer. These rules apply to every human and every automated agent working in this repo. If a
+feedback, cookie consent, changelog, onboarding checklist, permission, while-away catch-up, compare shelf, edit conflict and delete impact), one entry per widget on a shared layer. These rules apply to every human and every automated agent working in this repo. If a
 rule here conflicts with a tool's default, this file wins.
 
 ## Source of truth
@@ -33,6 +33,7 @@ Change behaviour only by changing the spec first, in the same PR.
    | `away`           | 4.25 KB  |
    | `shelf`          | 10.25 KB |
    | `conflict`       | 7.85 KB  |
+   | `impact`         | 7.5 KB   |
    | `styles.css`     | 7.75 KB  |
    | `motion.css`     | 1.5 KB   |
    | `tools.css`      | 2.5 KB   |
@@ -44,6 +45,7 @@ Change behaviour only by changing the spec first, in the same PR.
    | `away.css`       | 3 KB     |
    | `shelf.css`      | 6 KB     |
    | `conflict.css`   | 4 KB     |
+   | `impact.css`     | 3.5 KB   |
 
 2. **Zero runtime dependencies.** `react` and `react-dom` are peers only.
    Adding to `dependencies` requires an owner decision.
@@ -78,7 +80,8 @@ Change behaviour only by changing the spec first, in the same PR.
   `src/permission/` → `@widgo/react/permission`,
   `src/away/` → `@widgo/react/away`,
   `src/shelf/` → `@widgo/react/shelf`,
-  `src/conflict/` → `@widgo/react/conflict`), with its own standalone
+  `src/conflict/` → `@widgo/react/conflict`,
+  `src/impact/` → `@widgo/react/impact`), with its own standalone
   stylesheet. Code two widgets need lives in `src/core` or
   `src/react/shared/`; a widget never imports another widget's files, and
   chat users never pay for it. A new widget must not grow `index` or another

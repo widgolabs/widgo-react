@@ -1,7 +1,7 @@
 {
   "name": "@widgo/react",
   "version": "0.3.0",
-  "description": "Tiny, backend-agnostic React widgets: chat, feedback, cookie consent, changelog, onboarding checklist, permission prompts, while-you-were-away catch-up, compare shelf and edit conflicts.",
+  "description": "Tiny, backend-agnostic React widgets: chat, feedback, cookie consent, changelog, onboarding checklist, permission prompts, while-you-were-away catch-up, compare shelf, edit conflicts and delete impact.",
   "license": "MIT",
   "author": "Widgo",
   "homepage": "https://widgo.dev",
@@ -25,6 +25,8 @@
     "drag-and-drop",
     "merge-conflict",
     "three-way-merge",
+    "delete-confirmation",
+    "confirm-dialog",
     "widget",
     "chatbot",
     "ai",
@@ -92,6 +94,10 @@
       "types": "./dist/conflict/index.d.ts",
       "default": "./dist/conflict/index.js"
     },
+    "./impact": {
+      "types": "./dist/impact/index.d.ts",
+      "default": "./dist/impact/index.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./motion.css": "./dist/motion.css",
     "./tools.css": "./dist/tools.css",
@@ -102,7 +108,8 @@
     "./permission.css": "./dist/permission.css",
     "./away.css": "./dist/away.css",
     "./shelf.css": "./dist/shelf.css",
-    "./conflict.css": "./dist/conflict.css"
+    "./conflict.css": "./dist/conflict.css",
+    "./impact.css": "./dist/impact.css"
   },
   "files": [
     "dist"
@@ -120,7 +127,7 @@
     "e2e": "pnpm build && playwright test",
     "e2e:docker": "bash scripts/e2e-docker.sh",
     "size": "size-limit",
-    "check:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints styles.css motion.css tools.css feedback.css consent.css changelog.css checklist.css permission.css away.css shelf.css conflict.css",
+    "check:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints styles.css motion.css tools.css feedback.css consent.css changelog.css checklist.css permission.css away.css shelf.css conflict.css impact.css",
     "check": "pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm check:package && pnpm size",
     "changeset": "changeset",
     "release": "changeset publish",

@@ -2,8 +2,8 @@
 
 Tiny, backend-agnostic React widgets: a chat, a feedback widget, a cookie consent
 banner, a changelog, an onboarding checklist, permission prompts, a "while you were
-away" catch-up, a compare shelf and edit conflicts. One import per widget, shared
-tokens and conventions, zero runtime dependencies.
+away" catch-up, a compare shelf, edit conflicts and what a deletion takes with it.
+One import per widget, shared tokens and conventions, zero runtime dependencies.
 
 ```sh
 npm i @widgo/react
@@ -1117,6 +1117,138 @@ if (clashes.length === 0) await store(merged);
 `conflict.css` stands alone with the same tokens as the chat; add
 `[data-widgo-cf]` to your theming rule to recolour it too.
 
+## Impact
+
+"Are you sure? This cannot be undone" tells nobody what they are about to lose.
+Impact shows what goes with the thing somebody deletes: how many issues, whose
+access, what stays. It lets them deal with that first, by moving the files for
+example, and only then deletes. Its own entry, so users of the other widgets
+never load it:
+
+```tsx
+import { Impact } from "@widgo/react/impact";
+import "@widgo/react/impact.css";
+
+type Project = { id: string; name: string };
+
+export function DeleteProject({ project, close }: { project: Project | null; close: () => void }) {
+  return (
+    <Impact
+      target={project}
+      load={(project, { signal }) => api.impact(project.id, { signal })}
+      loadMore={(group, cursor, { signal }) => api.names(group.id, cursor, { signal })}
+      restore="You can restore it for 30 days."
+      onConfirm={async ({ choices }) => {
+        if (!project) return;
+        const answer = await api.remove(project.id, choices);
+        // Refused, because this isn't what goes with it any more.
+        if (answer.changed) return { groups: answer.groups };
+      }}
+      onOpenChange={close}
+    />
+  );
+}
+```
+
+- `target` opens it: `{ id, name }`, or a list of them to delete several at once.
+  Nothing is shown without one.
+- `load` says what goes with it, once each time it opens. Pass `groups` instead if
+  you know already. While it loads the button waits, and an answer that comes too
+  late, for another target, is dropped.
+- `onConfirm` deletes it, and may return a promise. Throw or reject if that
+  failed: everything stays as it was chosen.
+
+**Your server has to check again.** The list may be minutes old when somebody
+presses the button, and a browser can send anything. Look at what goes with it once
+more on the server, check that the choices are allowed, and refuse if it isn't what
+this person was shown. Return `{ groups }` in that case: what is new is pointed out
+and asked about again, and what hasn't changed keeps its answer.
+
+### Groups
+
+```ts
+import type { ImpactGroup } from "@widgo/react/impact";
+
+const groups: ImpactGroup[] = [
+  {
+    id: "issues",
+    label: { one: "{count} issue", other: "{count} issues" },
+    count: 1284,
+    effect: "deleted",
+    more: "page-1",
+  },
+  {
+    id: "files",
+    label: { one: "{count} file", other: "{count} files" },
+    count: 48,
+    effect: "deleted",
+    options: [
+      { id: "delete", label: "Delete them" },
+      { id: "move", label: "Move to…", targets: [{ id: "p2", label: "Borealis" }] },
+    ],
+  },
+  {
+    id: "people",
+    label: { one: "{count} person", other: "{count} people" },
+    effect: "loses-access",
+    items: [{ id: "u1", label: "Marit", detail: "Owner", href: "/people/marit" }],
+  },
+  { id: "invoices", label: "Invoices", effect: "kept" },
+];
+```
+
+- `effect` is `deleted`, `changed`, `loses-access` or `kept`. Each has its own
+  heading, or its own sentence in `checks`. `note` adds what exactly changes.
+- `label` is one text or one per plural form of the locale. Leave out `count` where
+  there is nothing to count. A group with a count of 0 isn't shown.
+- `items` are the names, with `children` for what hangs under them. With `more`, a
+  cursor of your own, `loadMore` is asked for the next ones and returns
+  `{ items, more? }`. The count shows at once, the names when the group is opened,
+  100 at a time.
+- `options` are the ways out, in a native select. Nothing is chosen beforehand, the
+  button waits for an answer, and `onConfirm` gets it: `choices.files` is
+  `{ option: "move", target: "p2" }`.
+- `blocking: { reason, href?, link? }` is for what has to be sorted out elsewhere.
+  The button stays unavailable, says why, and leads to the link.
+
+### Options
+
+| Prop            | Values                                           | Default                         |
+| --------------- | ------------------------------------------------ | ------------------------------- |
+| `variant`       | `summary`, `checks`, `tree`                      | `summary`                       |
+| `placement`     | `dialog`, `inline`                               | `dialog`                        |
+| `confirm`       | `button`, `type`, `hold`                         | `button`                        |
+| `restore`       | how it can be brought back, in your words        | —                               |
+| `permanent`     | `boolean`: says that it can't be undone          | `false`                         |
+| `phrase`        | what to type for `type`                          | the name, or how many there are |
+| `caseSensitive` | `boolean`: for `type`                            | `false`                         |
+| `allowUnknown`  | `boolean`: can be deleted although `load` failed | `false`                         |
+| `open`          | `boolean`                                        | while there is a `target`       |
+| `locale`        | for numbers, lists and plurals                   | the reader's                    |
+| `theme`         | `light`, `dark`                                  | the OS                          |
+
+- `summary` has a count per group under a heading per effect. Each count opens to
+  its names.
+- `checks` turns each consequence into a sentence to tick. The button waits until
+  all are ticked; a choice counts as a tick.
+- `tree` shows what is deleted as an outline of what hangs under what.
+- `inline` is for a settings page's danger zone. It takes no focus, and has a
+  Cancel only with `onOpenChange`.
+
+Without `restore` and `permanent`, nothing is said about bringing it back, because
+only you know. `type` asks for the name; case and surrounding space don't matter,
+and pasting works. `hold` asks for a second of holding the button. A short press, a
+key or a screen reader's click asks for a second press instead. If `load` fails, the
+button stays unavailable and there is "Try again"; with `allowUnknown` people can go
+on, and `onConfirm` gets `known: false`.
+
+`labels` changes every word. `useImpact` takes `target`, `load`, `groups`,
+`loadMore`, `onConfirm` and `allowUnknown`, with `ticks` and `phrase` for what
+`checks` and `type` ask for, and returns the state, for an interface of your own.
+
+`impact.css` stands alone with the same tokens as the chat; add `[data-widgo-im]`
+to your theming rule to recolour it too.
+
 ## Compose your own
 
 `ChatWidget` is built from `Chat.*` parts. Use them for a different layout:
@@ -1465,6 +1597,7 @@ Gzipped, measured by `pnpm size`:
 | `@widgo/react/away`           | 4.21 KB  | 4.25 KB  |
 | `@widgo/react/shelf`          | 10.25 KB | 10.25 KB |
 | `@widgo/react/conflict`       | 7.81 KB  | 7.85 KB  |
+| `@widgo/react/impact`         | 7.41 KB  | 7.5 KB   |
 | `@widgo/react/styles.css`     | 7.67 KB  | 7.75 KB  |
 | `@widgo/react/motion.css`     | 758 B    | 1.5 KB   |
 | `@widgo/react/tools.css`      | 2.1 KB   | 2.5 KB   |
@@ -1476,6 +1609,7 @@ Gzipped, measured by `pnpm size`:
 | `@widgo/react/away.css`       | 2.89 KB  | 3 KB     |
 | `@widgo/react/shelf.css`      | 6 KB     | 6 KB     |
 | `@widgo/react/conflict.css`   | 3.83 KB  | 4 KB     |
+| `@widgo/react/impact.css`     | 3.09 KB  | 3.5 KB   |
 
 No runtime dependencies. `react` and `react-dom` are peers.
 
