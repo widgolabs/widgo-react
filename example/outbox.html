@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Harbour Street 14 · Plumbline</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --line: light-dark(#e8e8ea, #2a2a2e);
+        --soft: light-dark(#6b6b73, #a1a1aa);
+        --ink: light-dark(#18181b, #f4f4f5);
+        --card: light-dark(#fff, #18181b);
+        font: 400 14px / 21px "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color: var(--ink);
+        background: light-dark(#fafafa, #111113);
+        -webkit-font-smoothing: antialiased;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      /* The bar lies over the page, so the page makes room for as long as it is there. */
+      body:has([data-position="top"] [data-widgo-ob-trigger]) {
+        padding-top: 44px;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wrap {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+      .top {
+        border-bottom: 1px solid var(--line);
+        background: var(--card);
+      }
+      .top .wrap,
+      .foot {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        min-height: 60px;
+      }
+      .brand {
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+      }
+      .top nav {
+        display: flex;
+        gap: 22px;
+        color: var(--soft);
+      }
+      .top nav [aria-current] {
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .me {
+        color: var(--soft);
+      }
+      .top .side {
+        display: flex;
+        align-items: center;
+        justify-content: end;
+        gap: 12px;
+        min-width: 0;
+        margin-inline-start: auto;
+      }
+      .head {
+        padding: 36px 0 24px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 28px;
+        line-height: 34px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+      }
+      .head p {
+        margin: 4px 0 0;
+        color: var(--soft);
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 24px;
+        align-items: start;
+        padding-bottom: 96px;
+      }
+      .card {
+        padding: 20px 24px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--card);
+      }
+      .card + .card {
+        margin-top: 24px;
+      }
+      h2 {
+        margin: 0 0 8px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .checks {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .checks li {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 12px 0;
+        border-top: 1px solid var(--line);
+      }
+      .checks li:first-child {
+        border-top: 0;
+      }
+      .checks div:first-child {
+        flex: 1;
+        min-width: 0;
+      }
+      .checks small {
+        display: block;
+        font-size: 13px;
+        color: var(--soft);
+      }
+      .pick {
+        display: flex;
+        padding: 3px;
+        border-radius: 10px;
+        background: light-dark(#f4f4f5, #26262b);
+      }
+      .pick button {
+        min-width: 52px;
+        padding: 5px 12px;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--soft);
+        background: none;
+        border: 0;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .pick button[aria-pressed="true"] {
+        color: var(--ink);
+        background: var(--card);
+        box-shadow: 0 0 0 1px var(--line), 0 1px 2px #0000000f;
+      }
+      form {
+        display: grid;
+        gap: 14px;
+      }
+      label {
+        display: block;
+        font-weight: 500;
+      }
+      :is(input, textarea) {
+        display: block;
+        width: 100%;
+        margin-top: 6px;
+        padding: 9px 12px;
+        font: inherit;
+        font-weight: 400;
+        color: inherit;
+        background: transparent;
+        border: 1px solid light-dark(#8b8b93, #6b6b73);
+        border-radius: 10px;
+      }
+      textarea {
+        min-height: 76px;
+        resize: vertical;
+      }
+      .save {
+        justify-self: start;
+        padding: 9px 16px;
+        font: inherit;
+        font-weight: 600;
+        color: light-dark(#fff, #18181b);
+        background: var(--ink);
+        border: 0;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      .notes {
+        display: grid;
+        gap: 8px;
+        margin: 0 0 14px;
+        padding: 0;
+        list-style: none;
+        color: var(--soft);
+        overflow-wrap: anywhere;
+      }
+      .foot {
+        margin-top: auto;
+      }
+      @media (max-width: 820px) {
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @media (max-width: 520px) {
+        .wrap {
+          padding: 0 16px;
+        }
+        .top nav,
+        .me {
+          display: none;
+        }
+        .head {
+          padding: 24px 0 18px;
+        }
+        .card {
+          padding: 16px;
+        }
+        :is(input, textarea) {
+          font-size: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/outbox.tsx"></script>
+  </body>
+</html>

@@ -99,6 +99,14 @@ export default defineConfig({
         replacement: resolve(import.meta.dirname, "../src/cart.css"),
       },
       {
+        find: /^@widgo\/react\/outbox$/,
+        replacement: resolve(import.meta.dirname, "../src/outbox/index.tsx"),
+      },
+      {
+        find: /^@widgo\/react\/outbox\.css$/,
+        replacement: resolve(import.meta.dirname, "../src/outbox.css"),
+      },
+      {
         find: /^@widgo\/react\/styles\.css$/,
         replacement: resolve(import.meta.dirname, "../src/styles.css"),
       },
@@ -124,6 +132,7 @@ export default defineConfig({
         conflict: resolve(import.meta.dirname, "conflict.html"),
         impact: resolve(import.meta.dirname, "impact.html"),
         cart: resolve(import.meta.dirname, "cart.html"),
+        outbox: resolve(import.meta.dirname, "outbox.html"),
       },
     },
   },

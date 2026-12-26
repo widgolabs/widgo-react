@@ -1,0 +1,593 @@
+/* @widgo/react/outbox. The chat's conventions: unlayered attribute selectors, px rather than
+   rem, visual rules under [data-styled="true"]. Standalone: it declares the chat's tokens with
+   the chat's defaults, so it needs no other stylesheet and agrees with styles.css beside it. */
+
+/* Defaults at zero specificity, so a host class on the root overrides them in any load order. */
+:where([data-widgo-ob]) {
+  color-scheme: light dark;
+  /* Near-black: the brand greens fall short of 4.5:1 under white text. */
+  --widgo-accent: light-dark(#18181b, #f4f4f5);
+  /* Extra token: text and icons on the accent. Set it together with --widgo-accent. */
+  --widgo-accent-fg: light-dark(#fff, #18181b);
+  --widgo-bg: light-dark(#fff, #18181b);
+  --widgo-fg: light-dark(#18181b, #f4f4f5);
+  /* 4.5:1 on both the panel and the surface layer. */
+  --widgo-muted: light-dark(#63636b, #a1a1aa);
+  --widgo-border: light-dark(#e4e4e7, #2f2f35);
+  /* The tinted layer: icon discs and quiet buttons. */
+  --widgo-surface: light-dark(#f4f4f5, #26262b);
+  /* The pill sits on the host page: dark in both themes, with a hairline. */
+  --widgo-launcher: light-dark(var(--widgo-accent), #27272a);
+  --widgo-launcher-fg: light-dark(var(--widgo-accent-fg), #fafafa);
+  /* Floating surfaces: a crisp hairline, then balanced diffuse layers. */
+  --widgo-shadow:
+    0 0 0 1px light-dark(#00000012, #ffffff1a), 0 1px 2px #0000000a, 0 6px 16px -4px #00000014,
+    0 20px 40px -12px #00000029, 0 40px 80px -32px #00000029;
+  --widgo-radius: 20px;
+  --widgo-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --widgo-width: 380px;
+  --widgo-height: min(640px, 100dvh - 32px);
+  --widgo-offset: 20px;
+  --widgo-z: 2147483000;
+  --widgo-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --widgo-composer-max: 160px;
+  /* The aura of the glow surface. */
+  --widgo-glow: light-dark(#7aa7ff, #4f7cff);
+  --widgo-panel-bg: light-dark(
+    var(--widgo-panel-bg-light, var(--widgo-bg)),
+    var(--widgo-panel-bg-dark, var(--widgo-bg))
+  );
+}
+[data-widgo-ob][data-theme="light"] {
+  color-scheme: light;
+}
+[data-widgo-ob][data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* ---- Layout and motion (always) ---- */
+
+[data-widgo-ob],
+[data-widgo-ob] * {
+  box-sizing: border-box;
+}
+[data-widgo-ob] [data-widgo-sr] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The root holds the button and the list, and is no taller than the window: whatever height the
+   button's words take, the list gets the rest. */
+[data-widgo-ob] {
+  position: fixed;
+  z-index: var(--widgo-z);
+  inset-inline-end: var(--widgo-offset);
+  bottom: max(var(--widgo-offset), env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 12px;
+  max-width: calc(100vw - var(--widgo-offset) * 2);
+  max-height: calc(100dvh - var(--widgo-offset) * 2);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+[data-widgo-ob][data-position="start"] {
+  inset-inline: var(--widgo-offset) auto;
+  align-items: flex-start;
+}
+[data-widgo-ob][data-variant="bar"] {
+  --widgo-ob-y: 100%;
+  inset: auto 0 0;
+  align-items: stretch;
+  gap: 0;
+  max-width: none;
+  max-height: 100dvh;
+}
+[data-widgo-ob][data-position="top"] {
+  --widgo-ob-y: -100%;
+  inset: 0 0 auto;
+  flex-direction: column;
+}
+[data-widgo-ob][data-variant="inline"] {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  display: inline-block;
+  max-width: 100%;
+  max-height: none;
+}
+
+[data-widgo-ob] button {
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    opacity 200ms ease,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 150ms ease,
+    background-color 150ms ease;
+}
+[data-widgo-ob] button:active {
+  transform: scale(0.97);
+}
+[data-widgo-ob] [data-widgo-ob-trigger] {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  text-align: start;
+}
+[data-widgo-ob]:not([data-variant="inline"]) [data-widgo-ob-trigger] {
+  transition-duration: 200ms;
+}
+[data-widgo-ob] [data-widgo-ob-trigger][data-out] {
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+}
+[data-widgo-ob][data-variant="bar"] [data-widgo-ob-trigger] {
+  /* Its edges would show at the sides of the window. */
+  transform: none;
+}
+[data-widgo-ob][data-variant="bar"] [data-widgo-ob-trigger][data-out] {
+  opacity: 1;
+  transform: translateY(var(--widgo-ob-y));
+}
+@starting-style {
+  [data-widgo-ob][data-variant="pill"] [data-widgo-ob-trigger] {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  [data-widgo-ob][data-variant="bar"] [data-widgo-ob-trigger] {
+    transform: translateY(var(--widgo-ob-y));
+  }
+}
+[data-widgo-ob] svg {
+  flex: none;
+}
+
+/* A <dialog> with its UA margin, sizes and border undone. */
+[data-widgo-ob] [data-widgo-ob-panel] {
+  position: relative;
+  inset: auto;
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  width: min(var(--widgo-width), 100vw - var(--widgo-offset) * 2);
+  max-width: none;
+  height: auto;
+  max-height: 560px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+  color: inherit;
+  background: transparent;
+  pointer-events: auto;
+  transform-origin: 50% 100%;
+  transition:
+    opacity 250ms var(--widgo-ease),
+    transform 250ms var(--widgo-ease),
+    visibility 0s;
+}
+[data-widgo-ob] [data-widgo-ob-panel]:focus {
+  outline: none;
+}
+[data-widgo-ob] [data-widgo-ob-panel]::backdrop {
+  background: transparent;
+  transition: background-color 200ms ease;
+}
+/* Closed and closing: unseen but laid out, so the exit can transition. */
+[data-widgo-ob] [data-widgo-ob-panel][data-state="closed"] {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+  transition:
+    opacity 180ms var(--widgo-ease),
+    transform 180ms var(--widgo-ease),
+    visibility 0s 180ms;
+}
+/* Slides out from behind the bar. */
+[data-widgo-ob][data-variant="bar"] [data-widgo-ob-panel] {
+  z-index: -1;
+  width: 100%;
+  max-height: 50dvh;
+}
+[data-widgo-ob][data-variant="bar"] [data-widgo-ob-panel][data-state="closed"] {
+  opacity: 1;
+  transform: translateY(var(--widgo-ob-y));
+}
+/* Its place is set as it opens, so it stays in the window wherever the host put the button. */
+[data-widgo-ob][data-variant="inline"] [data-widgo-ob-panel] {
+  position: absolute;
+  z-index: var(--widgo-z);
+  top: calc(100% + 8px);
+  left: var(--widgo-ob-x, 0);
+  max-height: min(560px, var(--widgo-ob-room, 560px));
+  transform-origin: 50% 0;
+}
+[data-widgo-ob][data-variant="inline"] [data-widgo-ob-panel][data-side="top"] {
+  top: auto;
+  bottom: calc(100% + 8px);
+  transform-origin: 50% 100%;
+}
+/* Phones: a bottom sheet. */
+[data-widgo-ob][data-sheet][data-variant] [data-widgo-ob-panel] {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-height: 85dvh;
+}
+[data-widgo-ob][data-sheet][data-variant] [data-widgo-ob-panel][data-state="closed"] {
+  opacity: 1;
+  transform: translateY(100%);
+}
+[data-widgo-ob] [data-widgo-sheet-handle] {
+  position: absolute;
+  top: 8px;
+  inset-inline: 0;
+  width: 36px;
+  height: 4px;
+  margin: 0 auto;
+}
+
+[data-widgo-ob] :is([data-widgo-ob-header], [data-widgo-ob-footer]) {
+  flex: none;
+}
+[data-widgo-ob] [data-widgo-ob-header] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+[data-widgo-ob] [data-widgo-ob-note] {
+  grid-column: 1 / -1;
+}
+[data-widgo-ob] [data-widgo-ob-close] {
+  /* Above the note, which a bigger place to press reaches into. */
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+[data-widgo-ob] [data-widgo-ob-list] {
+  /* Also holds what is hidden for screen readers, which would scroll the panel otherwise. */
+  position: relative;
+  flex: 0 1 auto;
+  /* No more than one change takes. With big text the rest can be too tall for this to scroll
+     alone, and the panel does too. */
+  min-height: 5em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* The icon, the words, and under them what can be done. */
+[data-widgo-ob] [data-widgo-ob-item] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+[data-widgo-ob] [data-widgo-ob-icon] {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+[data-widgo-ob] :is([data-widgo-ob-label], [data-widgo-ob-detail]) {
+  display: block;
+}
+[data-widgo-ob] [data-widgo-ob-actions] {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+}
+@container (min-width: 480px) {
+  [data-widgo-ob] [data-widgo-ob-item] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  [data-widgo-ob] [data-widgo-ob-actions] {
+    grid-column: 3;
+    /* Long words wrap here before they leave none for the label. */
+    max-width: 50cqi;
+    justify-content: flex-end;
+  }
+}
+/* Too low for a scrolling middle, so everything scrolls. */
+@media (max-height: 480px) {
+  [data-widgo-ob] [data-widgo-ob-list] {
+    flex: none;
+    overflow: visible;
+  }
+}
+@media (pointer: coarse) {
+  [data-widgo-ob][data-widgo-ob][data-styled] button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  /* A bigger place to press, with the cross where it was. */
+  [data-widgo-ob][data-styled] [data-widgo-ob-close] {
+    margin-block: -6px;
+    margin-inline-end: -13px;
+  }
+}
+
+/* ---- Visual (styled only) ---- */
+
+/* Explicit values, not `all: unset`, so host rules like `button{padding:20px}` lose on specificity. */
+[data-styled="true"]
+  :is(
+    [data-widgo-ob-trigger],
+    [data-widgo-ob-title],
+    [data-widgo-ob-note],
+    [data-widgo-ob-close],
+    [data-widgo-ob-item],
+    [data-widgo-ob-more],
+    [data-widgo-ob-action],
+    [data-widgo-ob-all]
+  ) {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-widgo-ob][data-styled="true"] {
+  font: 400 14px / 21px var(--widgo-font);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  color: var(--widgo-fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+[data-styled="true"] [data-widgo-ob-trigger] {
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 18px 8px 14px;
+  padding-inline: 14px 18px;
+  border-radius: 22px;
+  font-weight: 600;
+  color: var(--widgo-launcher-fg);
+  background: var(--widgo-launcher);
+  box-shadow:
+    0 0 0 1px light-dark(#00000014, #ffffff24),
+    inset 0 1px 0 #ffffff24,
+    0 1px 2px #0000002e,
+    0 8px 24px -6px #0000004d;
+}
+/* The words of the bar and its list stand in one column. */
+[data-widgo-ob][data-styled="true"][data-variant="bar"] {
+  --widgo-ob-side: max(16px, 50% - 320px);
+}
+[data-styled="true"][data-variant="bar"] [data-widgo-ob-trigger] {
+  gap: 12px;
+  padding: 10px var(--widgo-ob-side);
+  border-radius: 0;
+  color: inherit;
+  background: var(--widgo-panel-bg);
+  box-shadow: 0 0 0 1px var(--widgo-border);
+}
+[data-styled="true"][data-variant="bar"] [data-widgo-ob-trigger] svg {
+  margin-inline: 8px;
+}
+[data-styled="true"][data-position="bottom"] [data-widgo-ob-trigger] {
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
+}
+[data-styled="true"][data-position="top"] [data-widgo-ob-trigger] {
+  padding-top: calc(10px + env(safe-area-inset-top));
+}
+/* A chevron toward where the list comes from. */
+[data-styled="true"][data-variant="bar"] [data-widgo-ob-trigger]::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-inline: auto 4px;
+  border: solid var(--widgo-muted);
+  border-width: 1.5px 0 0 1.5px;
+  transform: translateY(2px) rotate(45deg);
+  transition: transform 200ms var(--widgo-ease);
+}
+[data-styled="true"]:is(
+    [data-position="top"][data-state="closed"],
+    [data-position="bottom"][data-state="open"]
+  )
+  [data-widgo-ob-trigger]::after {
+  transform: translateY(-2px) rotate(225deg);
+}
+[data-styled="true"][data-variant="inline"] [data-widgo-ob-trigger] {
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--widgo-muted);
+  background: none;
+  box-shadow: none;
+}
+[data-styled="true"][data-variant="inline"]:is([data-status="needs"], [data-state="open"])
+  [data-widgo-ob-trigger] {
+  color: var(--widgo-fg);
+  background: var(--widgo-surface);
+}
+
+[data-styled="true"] [data-widgo-ob-panel] {
+  border-radius: var(--widgo-radius);
+  background: var(--widgo-panel-bg);
+  box-shadow: var(--widgo-shadow);
+}
+[data-styled="true"][data-variant="bar"] [data-widgo-ob-panel] {
+  border-radius: 0;
+  box-shadow: 0 0 0 1px var(--widgo-border);
+}
+[data-widgo-ob][data-styled="true"][data-sheet] [data-widgo-ob-panel] {
+  padding-bottom: env(safe-area-inset-bottom);
+  border-radius: 20px 20px 0 0;
+}
+[data-styled="true"] [data-widgo-ob-panel][data-state="open"]::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+[data-styled="true"] [data-widgo-sheet-handle] {
+  border-radius: 999px;
+  background: var(--widgo-border);
+}
+
+[data-styled="true"] [data-widgo-ob-header] {
+  gap: 2px 8px;
+  padding: 16px var(--widgo-ob-side, 20px) 12px;
+}
+[data-styled="true"][data-sheet] [data-widgo-ob-header] {
+  padding-top: 26px;
+}
+/* Only the note is seen, and without one there is nothing to make room for. */
+[data-styled="true"][data-variant="bar"] [data-widgo-ob-header] {
+  padding-block: 0;
+}
+[data-styled="true"] [data-widgo-ob-title] {
+  padding: 4px 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.015em;
+}
+[data-styled="true"] :is([data-widgo-ob-note], [data-widgo-ob-detail], [data-widgo-ob-more]) {
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--widgo-muted);
+  text-wrap: pretty;
+}
+[data-styled="true"][data-variant="bar"] [data-widgo-ob-note] {
+  padding: 14px 0;
+}
+[data-styled="true"] [data-widgo-ob-close] {
+  width: 32px;
+  height: 32px;
+  margin-inline-end: -7px;
+  border-radius: 50%;
+  color: var(--widgo-muted);
+}
+[data-styled="true"] [data-widgo-ob-list] {
+  padding: 0 var(--widgo-ob-side, 20px) 8px;
+}
+[data-styled="true"] :is([data-widgo-ob-item], [data-widgo-ob-more]) {
+  gap: 8px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--widgo-border);
+}
+[data-styled="true"] [data-widgo-ob-icon] {
+  border-radius: 50%;
+  color: var(--widgo-muted);
+  background: var(--widgo-surface);
+}
+[data-styled="true"] [data-status="sending"] [data-widgo-ob-icon] {
+  color: var(--widgo-fg);
+}
+/* What needs somebody is the one dark spot in the list. */
+[data-styled="true"] :is([data-status="failed"], [data-status="conflict"]) [data-widgo-ob-icon] {
+  color: var(--widgo-accent-fg);
+  background: var(--widgo-accent);
+}
+[data-styled="true"] [data-widgo-ob-label] {
+  font-weight: 500;
+}
+[data-styled="true"] [data-widgo-ob-actions] {
+  gap: 8px;
+}
+[data-styled="true"] :is([data-widgo-ob-action], [data-widgo-ob-all]) {
+  min-height: 32px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  background: var(--widgo-surface);
+}
+[data-styled="true"] [data-widgo-ob-footer] {
+  padding: 12px var(--widgo-ob-side, 20px) 16px;
+  border-top: 1px solid var(--widgo-border);
+}
+[data-styled="true"] [data-widgo-ob-all] {
+  width: 100%;
+  min-height: 40px;
+  border-radius: 12px;
+  font-size: 14px;
+  color: var(--widgo-accent-fg);
+  background: var(--widgo-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-styled="true"] :is([data-widgo-ob-action], [data-widgo-ob-close]):hover,
+  [data-styled="true"][data-variant="inline"] [data-widgo-ob-trigger]:hover {
+    color: var(--widgo-fg);
+    background: color-mix(in srgb, var(--widgo-fg) 10%, var(--widgo-bg));
+  }
+  [data-styled="true"] [data-widgo-ob-all]:hover {
+    background: color-mix(in srgb, var(--widgo-accent) 88%, var(--widgo-bg));
+  }
+}
+
+[data-widgo-ob][data-styled="true"] button:focus-visible {
+  outline: 2px solid var(--widgo-accent);
+  outline-offset: 2px;
+}
+/* Edge to edge: an outline around it would be outside the window. */
+[data-widgo-ob][data-styled="true"][data-variant="bar"] [data-widgo-ob-trigger]:focus-visible {
+  outline-offset: -4px;
+}
+
+/* ---- Media ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  /* Only opacity moves. !important so state rules of any specificity can't reintroduce motion. */
+  [data-widgo-ob] :is(button, [data-widgo-ob-panel]) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    transform: none !important;
+  }
+  /* The sheet and the bar can't slide, so they fade instead. */
+  [data-widgo-ob] :is([data-widgo-ob-panel][data-state="closed"], [data-out]) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the slide rules */
+    opacity: 0 !important;
+  }
+  [data-widgo-ob][data-styled="true"][data-variant="bar"] [data-widgo-ob-trigger]::after {
+    transition: none;
+  }
+}
+
+/* Nothing here can be answered on paper. */
+@media print {
+  [data-widgo-ob] {
+    display: none;
+  }
+}
+
+/* Tints and shadows are gone, so edges and system colours take over. */
+@media (forced-colors: active) {
+  [data-widgo-ob] :is(button, [data-widgo-ob-panel], [data-widgo-ob-icon]) {
+    border: 1px solid CanvasText;
+  }
+  [data-widgo-ob] :is([data-status="failed"], [data-status="conflict"]) [data-widgo-ob-icon] {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+  }
+  [data-widgo-ob] button:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
