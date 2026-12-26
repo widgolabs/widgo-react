@@ -2,8 +2,8 @@
 
 Tiny, backend-agnostic React widgets: a chat, a feedback widget, a cookie consent
 banner, a changelog, an onboarding checklist, permission prompts, a "while you were
-away" catch-up, a compare shelf, edit conflicts and what a deletion takes with it.
-One import per widget, shared tokens and conventions, zero runtime dependencies.
+away" catch-up, a compare shelf, edit conflicts, what a deletion takes with it and
+a cart check. One import per widget, shared tokens and conventions, zero runtime dependencies.
 
 ```sh
 npm i @widgo/react
@@ -1249,6 +1249,119 @@ on, and `onConfirm` gets `known: false`.
 `impact.css` stands alone with the same tokens as the chat; add `[data-widgo-im]`
 to your theming rule to recolour it too.
 
+## Cart check
+
+A cart was saved a while ago and the shop has moved on. CartCheck shows what got
+dearer, cheaper, short or sold out before the person pays, and asks only about
+the changes that matter: each can be accepted, swapped or removed. It isn't a
+cart and takes no payment. Its own entry, so users of the other widgets never
+load it. Give it the cart as it was saved and as your shop has it now:
+
+```tsx
+import { type Cart, CartCheck, type CartResult } from "@widgo/react/cart";
+import "@widgo/react/cart.css";
+
+export function Checkout({ saved, current }: { saved: Cart; current?: Cart }) {
+  const router = useRouter();
+
+  async function order(result: CartResult) {
+    const answer = await shop.order(result);
+    // The server priced it again and got something else: this is the order now.
+    if (answer.changed) return { now: answer.cart };
+    router.push(`/pay/${answer.id}`);
+  }
+  return (
+    <CartCheck
+      before={saved}
+      now={current} // undefined while it loads
+      replacements={(line, { signal }) => shop.similar(line.id, signal)}
+      onNotify={(lines) => shop.watch(lines.map((line) => line.id))}
+      onConfirm={order}
+      onEmpty={() => router.push("/")}
+    />
+  );
+}
+```
+
+A cart is plain data. Prices are whole numbers in the currency's minor units, so
+1240 is €12.40, ¥1,240 or KWD 1.240, and `price` is for one:
+
+```ts
+const saved: Cart = {
+  currency: "EUR",
+  lines: [
+    { id: "lamp", name: "Desk lamp", variant: "Black", quantity: 1, price: 8900 },
+    { id: "mug", name: "Stoneware mug", image: "/mug.webp", quantity: 4, price: 1400 },
+  ],
+  fees: [{ id: "delivery", name: "Delivery", amount: 490 }], // below zero for a discount
+};
+```
+
+> **Your server must price the order again.** What `onConfirm` gets comes from a
+> browser, where anyone can change it. Look every price and quantity up yourself,
+> and if they differ from `result`, return `{ now }`.
+
+- `now` starts it. Its `quantity` is what can be had, and a line that is missing
+  or at 0 is sold out. With `replaces: "lamp"` a line is what the shop put in for
+  the lamp, and `rule: { min, max, step }` says why a quantity had to change.
+- **When nothing changed**, nothing is shown and nothing is called, so go on to
+  payment yourself. `useCartCheck` says so with the status `idle`, and
+  `compareCart` with no `changes`.
+- **What asks:** a higher price, fewer than wanted, a quantity rule, sold out, and
+  what the shop put in or added. A lower price is told, and so is a rise of at
+  most `tolerance` on a line. "Accept all" covers prices and quantities only.
+- `onConfirm` gets the order as it was agreed to: `lines`, `fees`, `total`, and
+  what was `removed`, `swapped` or left for `later`. It may return a promise.
+  Return `{ now }` if the order changed once more: answers that still apply are
+  kept, and what is new is pointed out. Throw or reject if it failed: every
+  answer stays, with "Try again".
+- `replacements` returns lines, or a promise of them. Nobody gets one without
+  picking it. `onNotify` adds "Tell me when it's back" to what is sold out, and is
+  called once the order went through.
+- **An empty order** can't be confirmed. It says that nothing is left, with a
+  button that calls `onEmpty`.
+
+| Prop        | Values                                                 | Default      |
+| ----------- | ------------------------------------------------------ | ------------ |
+| `variant`   | `list`, `receipt`, `steps`                             | `list`       |
+| `placement` | `dialog`, `inline`                                     | `dialog`     |
+| `tolerance` | `number`: a rise on a line that is told, and not asked | `0`          |
+| `getTotal`  | `(result, { signal }) => number`, or a promise of it   | the sum      |
+| `locale`    | for money and plurals                                  | the reader's |
+| `theme`     | `light`, `dark`                                        | the OS       |
+
+- `list` is a row per change, with its picture, old and new price and choices.
+- `receipt` is the whole order without pictures, with the changed lines marked in
+  place and the old and the new total under it.
+- `steps` asks one question at a time, with replacements as cards, and ends with a
+  look at all the answers.
+
+**Tax and discounts.** Without a total of yours, the widget shows the sum of what
+is kept. If your shop adds more to it, put `total` in both carts and pass
+`getTotal`, which is asked again after every choice that changes the order. Until
+it answers, the last total is dimmed and the order can't be confirmed. With a
+`total` but no `getTotal`, a changed order says "Shown at payment", never a sum of
+ours.
+
+`labels` changes every word. `onCancel` gets the order as chosen so far when the
+panel is closed without confirming. It opens by itself; `open` and
+`onOpenChange` take that over. If a confirm fails after the panel was closed, it
+opens again.
+
+`useCartCheck` takes the same options and returns the state, for an interface of
+your own. `compareCart` is the comparison alone, a pure function that also runs on
+a server, and `formatMoney` writes an amount the way the widget does:
+
+```ts
+import { compareCart, formatMoney } from "@widgo/react/cart";
+
+const { changes, difference } = compareCart(saved, current);
+if (difference) log(`${changes.length} changes, ${formatMoney(difference, "EUR", "en")}`);
+```
+
+`cart.css` stands alone with the same tokens as the chat; add `[data-widgo-ct]` to
+your theming rule to recolour it too.
+
 ## Compose your own
 
 `ChatWidget` is built from `Chat.*` parts. Use them for a different layout:
@@ -1598,6 +1711,7 @@ Gzipped, measured by `pnpm size`:
 | `@widgo/react/shelf`          | 10.25 KB | 10.25 KB |
 | `@widgo/react/conflict`       | 7.81 KB  | 7.85 KB  |
 | `@widgo/react/impact`         | 7.41 KB  | 7.5 KB   |
+| `@widgo/react/cart`           | 10.26 KB | 10.3 KB  |
 | `@widgo/react/styles.css`     | 7.67 KB  | 7.75 KB  |
 | `@widgo/react/motion.css`     | 758 B    | 1.5 KB   |
 | `@widgo/react/tools.css`      | 2.1 KB   | 2.5 KB   |
@@ -1610,6 +1724,7 @@ Gzipped, measured by `pnpm size`:
 | `@widgo/react/shelf.css`      | 6 KB     | 6 KB     |
 | `@widgo/react/conflict.css`   | 3.83 KB  | 4 KB     |
 | `@widgo/react/impact.css`     | 3.09 KB  | 3.5 KB   |
+| `@widgo/react/cart.css`       | 3.73 KB  | 3.75 KB  |
 
 No runtime dependencies. `react` and `react-dom` are peers.
 
