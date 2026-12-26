@@ -2,8 +2,8 @@
 
 Tiny, backend-agnostic React widgets: a chat, a feedback widget, a cookie consent
 banner, a changelog, an onboarding checklist, permission prompts, a "while you were
-away" catch-up and a compare shelf. One import per widget, shared tokens and
-conventions, zero runtime dependencies.
+away" catch-up, a compare shelf and edit conflicts. One import per widget, shared
+tokens and conventions, zero runtime dependencies.
 
 ```sh
 npm i @widgo/react
@@ -1002,6 +1002,121 @@ chat's corner; next to a chat use `variant="edge"` or `position="start"`. Add
 `[data-widgo-sh]` and `[data-widgo-sh-keep]` to your theming rule to recolour
 the shelf and the Keep buttons too.
 
+## Conflict
+
+Somebody else saved the record while this person was editing it. Conflict puts
+the two versions together, field by field, and asks only about the fields both
+people changed to something different, so nobody's work is lost. Its own entry,
+so users of the other widgets never load it. Give it the newer version when your
+backend refuses a save because the record has moved on:
+
+```tsx
+import { Conflict, type ConflictField } from "@widgo/react/conflict";
+import "@widgo/react/conflict.css";
+
+type Contact = { name: string; phone: string | null; notes: string; renews: Date };
+
+const contactFields: ConflictField<Contact>[] = [
+  { key: "name", label: "Name" },
+  { key: "phone", label: "Phone" },
+  { key: "notes", label: "Notes", editable: true },
+  { key: "renews", label: "Renewal", format: (date) => date.toLocaleDateString() },
+];
+
+export function ContactPage({ loaded }: { loaded: Contact }) {
+  const [form, setForm] = useState({ name: loaded.name, notes: loaded.notes });
+  const [newer, setNewer] = useState<Contact>();
+
+  async function save(contact: Contact | null) {
+    const answer = await api.save(contact);
+    // Refused, because somebody saved it in between: this is their version.
+    if (answer.conflict) return { theirs: answer.record };
+    setNewer(undefined);
+  }
+  return (
+    <>
+      <ContactForm
+        value={form}
+        onChange={setForm}
+        onSave={async () => setNewer((await save({ ...loaded, ...form }))?.theirs)}
+      />
+      <Conflict
+        base={loaded}
+        mine={{ ...loaded, ...form }}
+        theirs={newer}
+        fields={contactFields}
+        autoResolve
+        onResolve={save}
+        onCancel={() => setNewer(undefined)}
+      />
+    </>
+  );
+}
+```
+
+- `base` is the record as it was when editing began, `mine` the **whole** record
+  as this person wants it, and `theirs` the one that is saved now. A key that is
+  missing from `mine` counts as removed, so spread a form with only some of the
+  fields over the record, as above. Without `base` there is no telling who
+  changed what, and every difference becomes a question.
+- `theirs` starts it: `undefined` means no conflict, and `null` that the record
+  was deleted, which offers "Keep mine" (saves `mine`) or "Accept the deletion"
+  (`onResolve(null)`). Drop `theirs` once it is saved or cancelled.
+- `onResolve` gets the finished record and may return a promise. Return
+  `{ theirs }` if it was changed once more: the versions are combined again,
+  choices that still apply are kept, and what is new is pointed out. Throw or
+  reject if saving failed: the choices stay, with "Try again".
+- **When nothing clashes**, nothing is shown. With `autoResolve`, recommended,
+  `onResolve` is called at once with the combined record. Without it, that record
+  waits in `useConflict`.
+
+| Prop          | Values                                                        | Default      |
+| ------------- | ------------------------------------------------------------- | ------------ |
+| `variant`     | `sides`, `swap`, `steps`                                      | `sides`      |
+| `placement`   | `dialog`, `inline`                                            | `dialog`     |
+| `prefer`      | `mine`, `theirs`: selects that side of every clash beforehand | nothing      |
+| `author`      | `string`: who saved `theirs`                                  | —            |
+| `at`          | `Date`, number or string: when                                | —            |
+| `autoResolve` | `boolean`                                                     | `false`      |
+| `locale`      | for dates and plurals                                         | the reader's |
+| `theme`       | `light`, `dark`                                               | the OS       |
+
+- `sides` is a table: a row per clash, yours and theirs next to each other, with
+  "Use all mine" and "Use all theirs" above them. In a narrow space the two
+  stack.
+- `swap` shows the record as it will be saved. Only the clashes are buttons, with
+  a small menu to pick a version.
+- `steps` asks one question at a time, with both values large, and ends with a
+  look at all the choices.
+
+A field with `editable` also offers "Write something else". The answer is a
+string, so use it for text. `format` turns a value into text or a node and never
+sees `null` or `undefined`, which read "Empty". Where both versions are text, the
+words that differ are marked.
+
+**Fields you don't list** are combined by the same rules. If one clashes, nobody
+can be asked, so the record keeps the saved value and the clash is handed to you
+in `details.unlisted`, with both values. `details` is the second argument of
+`onResolve`, and also has the `choices` made and what was `combined`.
+
+`labels` changes every word. `onCancel` gets the choices made so far when the
+panel is closed without saving. It opens by itself; `open` and `onOpenChange`
+take that over. If a save fails after the panel was closed, it opens again.
+
+`useConflict` takes the same options and returns the state, for an interface of
+your own. `mergeRecords` is the merge alone, a pure function that also runs on a
+server:
+
+```ts
+import { mergeRecords } from "@widgo/react/conflict";
+
+const { merged, clashes } = mergeRecords({ base, mine, theirs });
+if (clashes.length === 0) await store(merged);
+```
+
+`conflict.css` stands alone with the same tokens as the chat; add
+`[data-widgo-cf]` to your theming rule to recolour it too.
+
 ## Compose your own
 
 `ChatWidget` is built from `Chat.*` parts. Use them for a different layout:
@@ -1349,6 +1464,7 @@ Gzipped, measured by `pnpm size`:
 | `@widgo/react/permission`     | 8.98 KB  | 9 KB     |
 | `@widgo/react/away`           | 4.21 KB  | 4.25 KB  |
 | `@widgo/react/shelf`          | 10.25 KB | 10.25 KB |
+| `@widgo/react/conflict`       | 7.81 KB  | 7.85 KB  |
 | `@widgo/react/styles.css`     | 7.67 KB  | 7.75 KB  |
 | `@widgo/react/motion.css`     | 758 B    | 1.5 KB   |
 | `@widgo/react/tools.css`      | 2.1 KB   | 2.5 KB   |
@@ -1359,6 +1475,7 @@ Gzipped, measured by `pnpm size`:
 | `@widgo/react/permission.css` | 3.35 KB  | 3.5 KB   |
 | `@widgo/react/away.css`       | 2.89 KB  | 3 KB     |
 | `@widgo/react/shelf.css`      | 6 KB     | 6 KB     |
+| `@widgo/react/conflict.css`   | 3.83 KB  | 4 KB     |
 
 No runtime dependencies. `react` and `react-dom` are peers.
 

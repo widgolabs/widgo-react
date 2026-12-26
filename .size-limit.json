@@ -90,6 +90,13 @@
     "gzip": true
   },
   {
+    "name": "conflict",
+    "path": "dist/conflict/index.js",
+    "limit": "7.85 KB",
+    "ignore": ["react", "react-dom"],
+    "gzip": true
+  },
+  {
     "name": "styles.css",
     "path": "dist/styles.css",
     "limit": "7.75 KB",
@@ -156,6 +163,13 @@
     "name": "shelf.css",
     "path": "dist/shelf.css",
     "limit": "6 KB",
+    "rolldown": false,
+    "gzip": true
+  },
+  {
+    "name": "conflict.css",
+    "path": "dist/conflict.css",
+    "limit": "4 KB",
     "rolldown": false,
     "gzip": true
   }
