@@ -16,7 +16,8 @@
       "@widgo/react/away": ["../src/away/index.tsx"],
       "@widgo/react/shelf": ["../src/shelf/index.tsx"],
       "@widgo/react/conflict": ["../src/conflict/index.tsx"],
-      "@widgo/react/impact": ["../src/impact/index.tsx"]
+      "@widgo/react/impact": ["../src/impact/index.tsx"],
+      "@widgo/react/cart": ["../src/cart/index.tsx"]
     }
   },
   "include": ["src", "vite.config.ts"]

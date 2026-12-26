@@ -1,5 +1,6 @@
 import { type ChatAdapter, ChatWidget, createChat } from "@widgo/react";
 import { WhileAway } from "@widgo/react/away";
+import { CartCheck } from "@widgo/react/cart";
 import { Changelog } from "@widgo/react/changelog";
 import { Checklist } from "@widgo/react/checklist";
 import { Conflict } from "@widgo/react/conflict";
@@ -20,6 +21,7 @@ import "@widgo/react/away.css";
 import "@widgo/react/shelf.css";
 import "@widgo/react/conflict.css";
 import "@widgo/react/impact.css";
+import "@widgo/react/cart.css";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { EmojiButton } from "../../src/emoji";
@@ -143,6 +145,24 @@ const impact = (loads: boolean, press?: string): Case => ({
   },
 });
 
+const plates = (price: number) =>
+  ["1", "2"].map((id) => ({ id, name: `Plate ${id}`, quantity: 1, price }));
+/** What costs less can be confirmed at once; what costs more asks, for things that never arrive. */
+const cart = (price: number, ...press: string[]): Case => ({
+  element: () => (
+    <CartCheck
+      before={{ currency: "EUR", lines: plates(900) }}
+      now={{ currency: "EUR", lines: plates(price) }}
+      replacements={() => new Promise<never>(() => {})}
+      getTotal={() => new Promise<never>(() => {})}
+      onConfirm={() => new Promise<never>(() => {})}
+    />
+  ),
+  act: () => {
+    for (const what of press) document.querySelector<HTMLElement>(what)?.click();
+  },
+});
+
 const cases: Record<string, Case> = {
   chat: reply(),
   "chat, typewriter": reply("typewriter"),
@@ -193,6 +213,9 @@ const cases: Record<string, Case> = {
   "impact, dialog open": impact(false),
   "impact, loading": impact(true),
   "impact, deleting": impact(false, "[data-widgo-im-confirm]"),
+  "cart, dialog open": cart(950),
+  "cart, confirming": cart(850, "[data-widgo-ct-confirm]"),
+  "cart, waiting for the shop": cart(950, "[aria-expanded]", "li:last-child button:last-child"),
 };
 
 const frame = () => new Promise((r) => requestAnimationFrame(r));

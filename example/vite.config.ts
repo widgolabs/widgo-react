@@ -91,6 +91,14 @@ export default defineConfig({
         replacement: resolve(import.meta.dirname, "../src/impact.css"),
       },
       {
+        find: /^@widgo\/react\/cart$/,
+        replacement: resolve(import.meta.dirname, "../src/cart/index.tsx"),
+      },
+      {
+        find: /^@widgo\/react\/cart\.css$/,
+        replacement: resolve(import.meta.dirname, "../src/cart.css"),
+      },
+      {
         find: /^@widgo\/react\/styles\.css$/,
         replacement: resolve(import.meta.dirname, "../src/styles.css"),
       },
@@ -115,6 +123,7 @@ export default defineConfig({
         shelf: resolve(import.meta.dirname, "shelf.html"),
         conflict: resolve(import.meta.dirname, "conflict.html"),
         impact: resolve(import.meta.dirname, "impact.html"),
+        cart: resolve(import.meta.dirname, "cart.html"),
       },
     },
   },
