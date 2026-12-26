@@ -72,7 +72,8 @@ const problems = (page: Page) =>
   });
 
 async function fits(page: Page, state: string) {
-  await expect.poll(() => problems(page), state).toEqual([]);
+  // The page presses its way into some states, which takes a slow machine a second a step.
+  await expect.poll(() => problems(page), { message: state, timeout: 15_000 }).toEqual([]);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -117,6 +118,9 @@ test("conflict: the menu stays on the screen, whatever its button is near", asyn
     await page.setViewportSize({ width, height });
     for (const query of Object.values(CONTENTS)) {
       await page.goto(`/conflict.html?variant=swap&state=open${query}`);
+      // It takes the focus as it opens, from a button that was pressed before that.
+      await expect(panel(page)).toHaveAttribute("data-state", "open");
+      await expect(panel(page)).toBeFocused();
       const buttons = page.locator("[data-widgo-cf-swap]");
       await expect(buttons).toHaveCount(3);
       for (let i = 0; i < 3; i++) {

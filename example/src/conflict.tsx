@@ -160,6 +160,8 @@ async function play() {
     } else await press('[data-widgo-cf-choice="other"] input');
   }
   if (state === "saving" || state === "failed" || state === "again") {
+    // Before it is there it would look like a step, and be pressed twice.
+    while (!document.querySelector("[data-widgo-cf-save]")) await wait(20);
     while (!document.querySelector("[data-widgo-cf-save][aria-describedby]")) {
       await press("[data-widgo-cf-save]");
     }
