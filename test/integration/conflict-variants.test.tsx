@@ -270,6 +270,10 @@ describe("swap", () => {
     const menu = await open("Name");
     fireEvent.scroll(menu);
     expect(screen.queryByRole("menu")).not.toBeNull();
+    // Safari tells of a scroll late, after it has ended: nothing has moved under the menu then.
+    fireEvent.scroll(part("panel"));
+    expect(screen.queryByRole("menu")).not.toBeNull();
+    vi.spyOn(trigger("Name"), "getBoundingClientRect").mockReturnValue(new DOMRect(0, 40, 200, 40));
     fireEvent.scroll(part("panel"));
     expect(screen.queryByRole("menu")).toBeNull();
 

@@ -279,17 +279,24 @@ test("conflict: the lines of a list end where their rules do", async ({ page }) 
 });
 
 test("conflict: a long name keeps clear of the button beside it", async ({ page }) => {
-  await page.goto("/conflict.html?variant=swap&state=open&long");
-  await expect(panel(page)).toHaveAttribute("data-state", "open");
-  const gaps = await page.locator("[data-widgo-cf-line]:has(button)").evaluateAll((lines) =>
-    lines.map((el) => {
-      const name = el.querySelector("dt")?.getBoundingClientRect();
-      const button = el.querySelector("button")?.getBoundingClientRect();
-      return (button?.left ?? 0) - (name?.right ?? 0);
-    }),
-  );
-  expect(gaps).toHaveLength(3);
-  for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(8);
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/conflict.html?variant=swap&state=open&long");
+    await expect(panel(page)).toHaveAttribute("data-state", "open");
+    const gaps = await page.locator("[data-widgo-cf-line]:has(button)").evaluateAll((lines) =>
+      lines.map((el) => {
+        const name = (el.querySelector("dt") as Element).getBoundingClientRect();
+        const button = (el.querySelector("button") as Element).getBoundingClientRect();
+        return { beside: button.left - name.right, under: button.top - name.bottom };
+      }),
+    );
+    expect(gaps).toHaveLength(3);
+    // A phone has no room for both, so there the button is under the name.
+    for (const { beside, under } of gaps) {
+      if (width < 600) expect(under).toBeGreaterThanOrEqual(0);
+      else expect(beside).toBeGreaterThanOrEqual(8);
+    }
+  }
 });
 
 test("conflict: a message goes from edge to edge, so what scrolls by ends at it", async ({

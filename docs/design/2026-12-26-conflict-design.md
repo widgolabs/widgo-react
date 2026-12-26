@@ -210,7 +210,8 @@ for the variants to differ in.
   first clash.
 - The menu of `swap` is a manual `popover`, so a scrolling panel can't cut it off. It is
   placed from one reading of the button's place when it opens, and closes when
-  something scrolls.
+  a scroll has moved the button. A scroll event alone isn't enough: Safari sends it
+  late, for a scroll that ended before the menu opened.
 - "3 other changes were combined" is a native `<details>` under the fields, in the
   order of `fields`.
 - In a dialog the middle scrolls between the heading and the buttons. Under 480px

@@ -89,11 +89,14 @@ function Line({ view, clash }: { view: View; clash: Clash }): React.JSX.Element 
     place(menu, button);
     const item = menu.querySelector<HTMLElement>('[aria-checked="true"]') ?? menu.firstChild;
     (item as HTMLElement).focus({ preventScroll: true });
-    // It is placed once, so it goes when the page moves under it.
+    const top = () => button.getBoundingClientRect().top;
+    const placed = top();
+    // It is placed once, so it goes when the page moves under it. A scroll event alone doesn't
+    // say that: Safari sends it late, for a scroll from before the menu opened.
     const away = (e: Event) => {
       const at = e.target as Node;
       if (menu.contains(at) || (e.type === "pointerdown" && button.contains(at))) return;
-      setOpen(false);
+      if (e.type !== "scroll" || Math.abs(top() - placed) > 2) setOpen(false);
     };
     const events = ["pointerdown", "scroll", "resize"];
     for (const type of events) window.addEventListener(type, away, true);
