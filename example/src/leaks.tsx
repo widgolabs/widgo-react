@@ -5,6 +5,7 @@ import { Checklist } from "@widgo/react/checklist";
 import { Conflict } from "@widgo/react/conflict";
 import { CookieConsent, createConsent } from "@widgo/react/consent";
 import { Feedback } from "@widgo/react/feedback";
+import { Impact } from "@widgo/react/impact";
 import { Markdown } from "@widgo/react/markdown";
 import { Permission } from "@widgo/react/permission";
 import { KeepButton, Shelf, type ShelfEntry, ShelfItem } from "@widgo/react/shelf";
@@ -18,6 +19,7 @@ import "@widgo/react/permission.css";
 import "@widgo/react/away.css";
 import "@widgo/react/shelf.css";
 import "@widgo/react/conflict.css";
+import "@widgo/react/impact.css";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { EmojiButton } from "../../src/emoji";
@@ -108,6 +110,39 @@ const conflict = (variant: "sides" | "swap", press?: string): Case => ({
   },
 });
 
+/** `loads` and `press` are what never ends: finding out what goes with it, or deleting it. */
+const impact = (loads: boolean, press?: string): Case => ({
+  element: () => (
+    <Impact
+      target={{ id: "atlas", name: "Atlas" }}
+      groups={
+        loads
+          ? undefined
+          : [
+              {
+                id: "tasks",
+                label: "{count} tasks",
+                effect: "deleted",
+                items: [{ id: "1", label: "Ship" }],
+              },
+            ]
+      }
+      load={() => new Promise<never>(() => {})}
+      confirm={press ? "button" : "hold"}
+      onConfirm={() => new Promise<never>(() => {})}
+    />
+  ),
+  act: () => {
+    if (press) document.querySelector<HTMLElement>(press)?.click();
+    // Held down when it goes, so its timer and listener are there to be forgotten.
+    else {
+      document
+        .querySelector("[data-widgo-im-confirm]")
+        ?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, isPrimary: true }));
+    }
+  },
+});
+
 const cases: Record<string, Case> = {
   chat: reply(),
   "chat, typewriter": reply("typewriter"),
@@ -155,6 +190,9 @@ const cases: Record<string, Case> = {
   "conflict, dialog open": conflict("sides"),
   "conflict, menu open": conflict("swap", "[data-widgo-cf-swap]"),
   "conflict, saving": conflict("sides", "[data-widgo-cf-save]"),
+  "impact, dialog open": impact(false),
+  "impact, loading": impact(true),
+  "impact, deleting": impact(false, "[data-widgo-im-confirm]"),
 };
 
 const frame = () => new Promise((r) => requestAnimationFrame(r));

@@ -23,6 +23,9 @@ const names = [
   "conflict, dialog open",
   "conflict, menu open",
   "conflict, saving",
+  "impact, dialog open",
+  "impact, loading",
+  "impact, deleting",
 ];
 
 test("every widget on the page is measured", async ({ page }) => {

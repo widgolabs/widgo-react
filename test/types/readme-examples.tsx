@@ -14,6 +14,7 @@ import {
   useConsent,
 } from "../../src/consent";
 import { Feedback, type FeedbackResult } from "../../src/feedback";
+import { Impact, type ImpactChoice, type ImpactGroup, type ImpactMore } from "../../src/impact";
 import {
   Chat,
   type ChatAdapter,
@@ -635,3 +636,67 @@ export async function mergeOnServer(
   const { merged, clashes } = mergeRecords({ base, mine, theirs });
   if (clashes.length === 0) await store(merged);
 }
+
+// Impact
+declare const projects: {
+  impact(id: string, options: { signal: AbortSignal }): Promise<ImpactGroup[]>;
+  names(
+    group: string,
+    cursor: string | number,
+    options: { signal: AbortSignal },
+  ): Promise<ImpactMore>;
+  remove(
+    id: string,
+    choices: Record<string, ImpactChoice>,
+  ): Promise<{ changed: true; groups: ImpactGroup[] } | { changed: false }>;
+};
+
+export function DeleteProject({
+  project,
+  close,
+}: {
+  project: { id: string; name: string } | null;
+  close: () => void;
+}): React.JSX.Element {
+  return (
+    <Impact
+      target={project}
+      load={(project, { signal }) => projects.impact(project.id, { signal })}
+      loadMore={(group, cursor, { signal }) => projects.names(group.id, cursor, { signal })}
+      restore="You can restore it for 30 days."
+      onConfirm={async ({ choices }) => {
+        if (!project) return;
+        const answer = await projects.remove(project.id, choices);
+        if (answer.changed) return { groups: answer.groups };
+      }}
+      onOpenChange={close}
+    />
+  );
+}
+
+export const impactGroups: ImpactGroup[] = [
+  {
+    id: "issues",
+    label: { one: "{count} issue", other: "{count} issues" },
+    count: 1284,
+    effect: "deleted",
+    more: "page-1",
+  },
+  {
+    id: "files",
+    label: { one: "{count} file", other: "{count} files" },
+    count: 48,
+    effect: "deleted",
+    options: [
+      { id: "delete", label: "Delete them" },
+      { id: "move", label: "Move to…", targets: [{ id: "p2", label: "Borealis" }] },
+    ],
+  },
+  {
+    id: "people",
+    label: { one: "{count} person", other: "{count} people" },
+    effect: "loses-access",
+    items: [{ id: "u1", label: "Marit", detail: "Owner", href: "/people/marit" }],
+  },
+  { id: "invoices", label: "Invoices", effect: "kept" },
+];

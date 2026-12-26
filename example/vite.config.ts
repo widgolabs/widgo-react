@@ -83,6 +83,14 @@ export default defineConfig({
         replacement: resolve(import.meta.dirname, "../src/conflict.css"),
       },
       {
+        find: /^@widgo\/react\/impact$/,
+        replacement: resolve(import.meta.dirname, "../src/impact/index.tsx"),
+      },
+      {
+        find: /^@widgo\/react\/impact\.css$/,
+        replacement: resolve(import.meta.dirname, "../src/impact.css"),
+      },
+      {
         find: /^@widgo\/react\/styles\.css$/,
         replacement: resolve(import.meta.dirname, "../src/styles.css"),
       },
@@ -106,6 +114,7 @@ export default defineConfig({
         leaks: resolve(import.meta.dirname, "leaks.html"),
         shelf: resolve(import.meta.dirname, "shelf.html"),
         conflict: resolve(import.meta.dirname, "conflict.html"),
+        impact: resolve(import.meta.dirname, "impact.html"),
       },
     },
   },
