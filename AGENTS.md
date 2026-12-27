@@ -1,7 +1,7 @@
 # Widgo Chat — rules for contributors and agents
 
 `@widgo/react` is a small library of backend-agnostic React widgets (chat,
-feedback, cookie consent, changelog and onboarding checklist), one entry per widget on a shared layer. These rules apply to every human and every automated agent working in this repo. If a
+feedback, cookie consent, changelog, onboarding checklist and permission), one entry per widget on a shared layer. These rules apply to every human and every automated agent working in this repo. If a
 rule here conflicts with a tool's default, this file wins.
 
 ## Source of truth
@@ -17,25 +17,27 @@ Change behaviour only by changing the spec first, in the same PR.
 1. **Small.** Gzip budgets are enforced by `pnpm size`. Never raise one
    without a written reason in the PR.
 
-   | Entry           | Budget   |
-   | --------------- | -------- |
-   | `index`         | 14.75 KB |
-   | `adapters`      | 1 KB     |
-   | `markdown`      | 2.5 KB   |
-   | `emoji`         | 6 KB     |
-   | `voice`         | 3 KB     |
-   | `gif`           | 2 KB     |
-   | `feedback`      | 4.75 KB  |
-   | `consent`       | 3.75 KB  |
-   | `changelog`     | 4.75 KB  |
-   | `checklist`     | 4.25 KB  |
-   | `styles.css`    | 7.75 KB  |
-   | `motion.css`    | 1.5 KB   |
-   | `tools.css`     | 2.5 KB   |
-   | `feedback.css`  | 3.75 KB  |
-   | `consent.css`   | 3 KB     |
-   | `changelog.css` | 4 KB     |
-   | `checklist.css` | 3.75 KB  |
+   | Entry            | Budget   |
+   | ---------------- | -------- |
+   | `index`          | 14.75 KB |
+   | `adapters`       | 1 KB     |
+   | `markdown`       | 2.5 KB   |
+   | `emoji`          | 6 KB     |
+   | `voice`          | 3 KB     |
+   | `gif`            | 2 KB     |
+   | `feedback`       | 4.75 KB  |
+   | `consent`        | 3.75 KB  |
+   | `changelog`      | 4.75 KB  |
+   | `checklist`      | 4.25 KB  |
+   | `permission`     | 9 KB     |
+   | `styles.css`     | 7.75 KB  |
+   | `motion.css`     | 1.5 KB   |
+   | `tools.css`      | 2.5 KB   |
+   | `feedback.css`   | 3.75 KB  |
+   | `consent.css`    | 3 KB     |
+   | `changelog.css`  | 4 KB     |
+   | `checklist.css`  | 3.75 KB  |
+   | `permission.css` | 3.5 KB   |
 
 2. **Zero runtime dependencies.** `react` and `react-dom` are peers only.
    Adding to `dependencies` requires an owner decision.
@@ -66,8 +68,8 @@ Change behaviour only by changing the spec first, in the same PR.
   never import React.
 - Each widget is its own entry (`src/feedback/` → `@widgo/react/feedback`,
   `src/consent/` → `@widgo/react/consent`, `src/changelog/` →
-  `@widgo/react/changelog`, `src/checklist/` → `@widgo/react/checklist`),
-  with its own standalone
+  `@widgo/react/changelog`, `src/checklist/` → `@widgo/react/checklist`,
+  `src/permission/` → `@widgo/react/permission`), with its own standalone
   stylesheet. Code two widgets need lives in `src/core` or
   `src/react/shared/`; a widget never imports another widget's files, and
   chat users never pay for it. A new widget must not grow `index` or another

@@ -47,6 +47,15 @@ const checks = {
     /prefers-reduced-motion:reduce/,
     /forced-colors:active/,
   ],
+  "dist/permission.css": [
+    /light-dark\(/,
+    /color-mix\(/,
+    /:has\(/,
+    /@starting-style/,
+    /--widgo-z:\s*2147483000\b/,
+    /prefers-reduced-motion:reduce/,
+    /forced-colors:active/,
+  ],
   "dist/feedback.css": [
     /light-dark\(/,
     /color-mix\(/,
