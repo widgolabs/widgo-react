@@ -97,6 +97,13 @@
     "gzip": true
   },
   {
+    "name": "impact",
+    "path": "dist/impact/index.js",
+    "limit": "7.5 KB",
+    "ignore": ["react", "react-dom"],
+    "gzip": true
+  },
+  {
     "name": "styles.css",
     "path": "dist/styles.css",
     "limit": "7.75 KB",
@@ -170,6 +177,13 @@
     "name": "conflict.css",
     "path": "dist/conflict.css",
     "limit": "4 KB",
+    "rolldown": false,
+    "gzip": true
+  },
+  {
+    "name": "impact.css",
+    "path": "dist/impact.css",
+    "limit": "3.5 KB",
     "rolldown": false,
     "gzip": true
   }

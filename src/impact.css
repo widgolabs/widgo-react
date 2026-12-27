@@ -1,0 +1,610 @@
+/* @widgo/react/impact. The chat's conventions: unlayered attribute selectors, px rather than
+   rem, visual rules under [data-styled="true"]. Standalone: it declares the chat's tokens with
+   the chat's defaults, so it needs no other stylesheet and agrees with styles.css beside it. */
+
+/* Defaults at zero specificity, so a host class on the root overrides them in any load order. */
+:where([data-widgo-im]) {
+  color-scheme: light dark;
+  /* Near-black: the brand greens fall short of 4.5:1 under white text. */
+  --widgo-accent: light-dark(#18181b, #f4f4f5);
+  /* Extra token: text and icons on the accent. Set it together with --widgo-accent. */
+  --widgo-accent-fg: light-dark(#fff, #18181b);
+  --widgo-bg: light-dark(#fff, #18181b);
+  --widgo-fg: light-dark(#18181b, #f4f4f5);
+  /* 4.5:1 on both the panel and the surface layer. */
+  --widgo-muted: light-dark(#63636b, #a1a1aa);
+  --widgo-border: light-dark(#e4e4e7, #2f2f35);
+  /* The tinted layer: selects, tags and quiet buttons. */
+  --widgo-surface: light-dark(#f4f4f5, #26262b);
+  /* Unused here; kept so the two stylesheets agree when both are loaded. */
+  --widgo-launcher: light-dark(var(--widgo-accent), #27272a);
+  --widgo-launcher-fg: light-dark(var(--widgo-accent-fg), #fafafa);
+  /* Floating surfaces: a crisp hairline, then balanced diffuse layers. */
+  --widgo-shadow:
+    0 0 0 1px light-dark(#00000012, #ffffff1a), 0 1px 2px #0000000a, 0 6px 16px -4px #00000014,
+    0 20px 40px -12px #00000029, 0 40px 80px -32px #00000029;
+  --widgo-radius: 20px;
+  --widgo-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --widgo-width: 380px;
+  --widgo-height: min(640px, 100dvh - 32px);
+  --widgo-offset: 20px;
+  --widgo-z: 2147483000;
+  --widgo-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --widgo-composer-max: 160px;
+  /* The aura of the glow surface. */
+  --widgo-glow: light-dark(#7aa7ff, #4f7cff);
+  --widgo-panel-bg: light-dark(
+    var(--widgo-panel-bg-light, var(--widgo-bg)),
+    var(--widgo-panel-bg-dark, var(--widgo-bg))
+  );
+}
+[data-widgo-im][data-theme="light"] {
+  color-scheme: light;
+}
+[data-widgo-im][data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* ---- Layout and motion (always) ---- */
+
+[data-widgo-im],
+[data-widgo-im] * {
+  box-sizing: border-box;
+}
+[data-widgo-im] [data-widgo-sr] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The panel measures its own width, so an inline one in a narrow column stacks like a phone. */
+[data-widgo-im] [data-widgo-im-panel] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  transition:
+    opacity 250ms var(--widgo-ease),
+    transform 250ms var(--widgo-ease),
+    visibility 0s;
+}
+[data-widgo-im] [data-widgo-im-panel]:focus {
+  outline: none;
+}
+/* Closed and closing: unseen but laid out, so the exit can transition. */
+[data-widgo-im] [data-widgo-im-panel][data-state="closed"] {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px) scale(0.97);
+  transition:
+    opacity 180ms var(--widgo-ease),
+    transform 180ms var(--widgo-ease),
+    visibility 0s 180ms;
+}
+/* A <dialog> with its UA margin, sizes and border undone. */
+[data-widgo-im][data-placement="dialog"] [data-widgo-im-panel] {
+  position: fixed;
+  inset: 0;
+  z-index: var(--widgo-z);
+  width: min(var(--widgo-im-width, 480px), 100vw - 32px);
+  max-width: none;
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: inherit;
+  background: transparent;
+}
+[data-widgo-im] [data-widgo-im-panel]::backdrop {
+  background: transparent;
+  transition: background-color 200ms ease;
+}
+
+[data-widgo-im] :is([data-widgo-im-news], [data-widgo-im-footer]) {
+  flex: none;
+}
+[data-widgo-im] [data-widgo-im-body] {
+  min-height: 0;
+  /* Also holds what is hidden for screen readers, which would scroll the panel otherwise. */
+  position: relative;
+}
+[data-widgo-im][data-placement="dialog"] [data-widgo-im-body] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-widgo-im] fieldset {
+  display: contents;
+}
+[data-widgo-im] :is(ul, [data-widgo-im-toggle]) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-widgo-im] :is(button, select, li label) {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-widgo-im] button {
+  transition:
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 150ms ease,
+    background-color 150ms ease;
+}
+[data-widgo-im] button:not([data-widgo-im-toggle]):active {
+  transform: scale(0.97);
+}
+[data-widgo-im] button[aria-disabled="true"] {
+  cursor: default;
+  transform: none;
+}
+
+/* A line: what it is about, then what there is to say or do about it. */
+[data-widgo-im] :is([data-widgo-im-line], [data-widgo-im-toggle], li label) {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+[data-widgo-im] [data-widgo-im-line] {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+[data-widgo-im] [data-widgo-im-line] label {
+  flex: 1;
+  align-items: start;
+}
+[data-widgo-im] li label input {
+  flex: none;
+}
+[data-widgo-im] [data-widgo-im-toggle] {
+  text-align: start;
+}
+[data-widgo-im] :is(select, [data-widgo-im-type] input) {
+  max-width: 100%;
+}
+[data-widgo-im] [data-widgo-im-choice] {
+  min-width: 0;
+}
+/* checks: the chevrons stand at the end, so a question has its answer under it. */
+[data-widgo-im][data-variant="checks"] [data-widgo-im-row] > [data-widgo-im-line] > :first-child {
+  flex: 1;
+  align-self: center;
+}
+[data-widgo-im][data-variant="checks"] [data-widgo-im-choice] {
+  flex: 1 0 100%;
+}
+[data-widgo-im][data-variant="checks"] [data-widgo-im-toggle] {
+  align-self: center;
+  justify-content: end;
+}
+[data-widgo-im] [data-widgo-im-type] input {
+  width: 100%;
+}
+/* The words line up, with the chevron behind them. In the outline the chevrons do. */
+[data-widgo-im] svg {
+  flex: none;
+  order: 1;
+  align-self: center;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-widgo-im] :is([data-widgo-im-outline], [data-widgo-im-names]) svg {
+  order: 0;
+}
+[data-widgo-im] svg:dir(rtl) {
+  transform: rotate(180deg);
+}
+[data-widgo-im] [aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+/* Deep down, the width is worth more than one more step. */
+[data-widgo-im] [data-widgo-im-names] [data-widgo-im-names] [data-widgo-im-names] ul {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+[data-widgo-im] :is([data-widgo-im-names], [data-widgo-im-skeleton], [data-widgo-im-news] p) {
+  transition: opacity 150ms ease;
+}
+/* An answer that comes at once shows no skeleton. */
+[data-widgo-im] [data-widgo-im-skeleton] {
+  transition-delay: 150ms;
+}
+@starting-style {
+  [data-widgo-im] :is([data-widgo-im-names], [data-widgo-im-skeleton], [data-widgo-im-news] p) {
+    opacity: 0;
+  }
+}
+
+/* What is missing stands over the two buttons, or before them where there is room. */
+[data-widgo-im] :is([data-widgo-im-footer], [data-widgo-im-buttons]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+[data-widgo-im] :is([data-widgo-im-buttons], [data-widgo-im-buttons] button) {
+  flex: 1 1 auto;
+}
+[data-widgo-im] [data-widgo-im-hint] {
+  flex: 1 0 100%;
+}
+/* Out of the row, not gone: a live region has to be there before it speaks. */
+[data-widgo-im] [data-widgo-im-hint]:has(:empty, [data-widgo-sr]) {
+  position: absolute;
+}
+[data-widgo-im] [data-widgo-im-confirm] {
+  position: relative;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+[data-widgo-im] [data-widgo-im-confirm] span {
+  position: relative;
+}
+[data-widgo-im] [data-widgo-im-confirm] [data-widgo-im-fill] {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(0);
+  transform-origin: 0 0;
+  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-widgo-im] [data-widgo-im-fill]:dir(rtl) {
+  transform-origin: 100% 0;
+}
+[data-widgo-im] [data-holding] [data-widgo-im-fill] {
+  transform: none;
+  transition: transform 1s linear;
+}
+
+@container (min-width: 420px) {
+  [data-widgo-im] :is([data-widgo-im-footer], [data-widgo-im-buttons]) {
+    justify-content: end;
+  }
+  [data-widgo-im] :is([data-widgo-im-buttons], [data-widgo-im-buttons] button) {
+    flex-grow: 0;
+  }
+  [data-widgo-im] [data-widgo-im-hint] {
+    /* A width to ask for, as long labels would otherwise leave it a few letters a line. */
+    flex: 1 1 140px;
+  }
+  /* summary: what happens, then what it happens to. */
+  [data-widgo-im][data-variant="summary"] [data-widgo-im-section] {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: baseline;
+  }
+}
+
+/* Phones: a bottom sheet. */
+@media (max-width: 639px) {
+  [data-widgo-im][data-placement="dialog"] [data-widgo-im-panel] {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+    margin: 0;
+  }
+  [data-widgo-im][data-placement="dialog"] [data-widgo-im-panel][data-state="closed"] {
+    opacity: 1;
+    transform: translateY(100%);
+  }
+}
+/* Too low for a scrolling middle, so everything scrolls. */
+@media (max-height: 480px) {
+  [data-widgo-im][data-placement="dialog"] [data-widgo-im-panel] {
+    overflow-y: auto;
+  }
+  [data-widgo-im][data-placement="dialog"] [data-widgo-im-body] {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+@media (pointer: coarse) {
+  [data-widgo-im][data-widgo-im] :is(button, select, a, li label, [data-widgo-im-type] input) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  [data-widgo-im][data-widgo-im] :is(a, [data-widgo-im-toggle], li label) {
+    display: inline-flex;
+    align-items: center;
+  }
+  /* Under 16px, iOS zooms the page into the field. */
+  [data-widgo-im][data-styled="true"] :is(select, [data-widgo-im-type] input) {
+    font-size: 16px;
+  }
+}
+
+/* ---- Visual (styled only) ---- */
+
+/* Explicit values, not `all: unset`, so host rules like `button{padding:20px}` lose on specificity. */
+[data-widgo-im][data-styled="true"] :where(h2, h3, p, ul, li, label, a, button, select, input) {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-widgo-im][data-styled="true"] {
+  font: 400 14px / 21px var(--widgo-font);
+  text-align: start;
+  color: var(--widgo-fg);
+  -webkit-font-smoothing: antialiased;
+}
+[data-widgo-im][data-styled="true"] [data-widgo-im-panel] {
+  border-radius: var(--widgo-radius);
+  background: var(--widgo-panel-bg);
+  box-shadow: var(--widgo-shadow);
+}
+[data-widgo-im][data-styled="true"][data-placement="inline"] [data-widgo-im-panel] {
+  box-shadow: 0 0 0 1px var(--widgo-border);
+}
+[data-styled="true"] [data-widgo-im-panel][data-state="open"]::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+[data-styled="true"] [data-widgo-im-body] {
+  padding: 22px 24px 10px;
+}
+[data-widgo-im][data-styled="true"] [data-widgo-im-title] {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 25px;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+[data-widgo-im][data-styled="true"] :is([data-widgo-im-targets], [data-widgo-im-text]) {
+  margin-top: 4px;
+  text-wrap: pretty;
+}
+[data-widgo-im][data-styled="true"]
+  :is(
+    h3,
+    svg,
+    [data-widgo-im-text],
+    [data-widgo-im-nothing],
+    [data-widgo-im-note],
+    [data-widgo-im-reason],
+    [data-widgo-im-detail],
+    [data-widgo-im-tail],
+    [data-widgo-im-choice],
+    [data-widgo-im-hint]
+  ) {
+  color: var(--widgo-muted);
+}
+[data-widgo-im][data-styled="true"]
+  :is(
+    h3,
+    [data-widgo-im-note],
+    [data-widgo-im-reason],
+    [data-widgo-im-names],
+    [data-widgo-im-tail],
+    [data-widgo-im-choice],
+    [data-widgo-im-hint]
+  ) {
+  font-size: 13px;
+}
+
+/* One rule between one effect and the next. */
+[data-styled="true"] :is([data-widgo-im-section], [data-variant="checks"] [data-widgo-im-row]) {
+  gap: 0 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--widgo-border);
+}
+[data-styled="true"] [data-widgo-im-body] fieldset > :first-child,
+[data-styled="true"] :is([data-widgo-im-type], [data-widgo-im-nothing], [data-widgo-im-skeleton]) {
+  margin-top: 16px;
+}
+/* Without a group, no row brings its own space. */
+[data-styled="true"] [data-widgo-im-body]:has(fieldset:empty) {
+  padding-bottom: 18px;
+}
+[data-styled="true"] [data-widgo-im-type] {
+  margin-bottom: 8px;
+}
+[data-styled="true"] :is(h3, [data-widgo-im-row] > [data-widgo-im-line]) {
+  padding: 4px 0;
+}
+[data-styled="true"] :is([data-widgo-im-line], [data-widgo-im-toggle]) {
+  gap: 4px 8px;
+}
+[data-styled="true"] [data-widgo-im-row] > [data-widgo-im-line] [data-widgo-im-label] {
+  font-weight: 500;
+}
+[data-styled="true"] [data-widgo-im-tag] {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--widgo-accent-fg);
+  background: var(--widgo-accent);
+}
+[data-widgo-im][data-styled="true"] :is(a, [data-widgo-im-retry], [data-widgo-im-tail] button) {
+  color: var(--widgo-fg);
+  text-decoration: underline 1px color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+}
+[data-widgo-im][data-styled="true"] select {
+  padding: 6px 8px;
+  border-radius: 10px;
+  color: var(--widgo-fg);
+  background: var(--widgo-surface);
+}
+[data-widgo-im][data-styled="true"] option {
+  background: var(--widgo-bg);
+}
+[data-widgo-im][data-styled="true"] [data-widgo-im-names] li {
+  padding: 3px 0;
+}
+[data-styled="true"] [data-widgo-im-row] > [data-widgo-im-tail] {
+  padding-bottom: 8px;
+}
+[data-styled="true"] [data-widgo-im-names] [data-widgo-im-names],
+[data-styled="true"] [data-widgo-im-outline] :is([data-widgo-im-list], [data-widgo-im-names]) {
+  margin-inline-start: 7px;
+  padding-inline-start: 16px;
+  border-inline-start: 1px solid var(--widgo-border);
+}
+[data-styled="true"] [data-widgo-im-root] {
+  font-weight: 600;
+}
+
+/* checks: sentences that begin where the first one does, ticked or not. */
+[data-styled="true"][data-variant="checks"] [data-widgo-im-row] {
+  padding-inline-start: 30px;
+}
+[data-widgo-im][data-styled="true"] [data-widgo-im-line] label {
+  gap: 12px;
+  margin-inline-start: -30px;
+}
+[data-styled="true"] [data-widgo-im-line] label input {
+  width: 18px;
+  height: 18px;
+  margin-top: 1.5px;
+  accent-color: var(--widgo-accent);
+}
+
+[data-styled="true"] [data-widgo-im-skeleton] span {
+  display: block;
+  width: 72%;
+  height: 14px;
+  margin-bottom: 14px;
+  border-radius: 7px;
+  background: var(--widgo-surface);
+}
+[data-styled="true"] [data-widgo-im-skeleton] span:last-child {
+  width: 48%;
+}
+
+[data-widgo-im][data-styled="true"] bdi {
+  font-weight: 600;
+}
+[data-widgo-im][data-styled="true"] [data-widgo-im-type] input {
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--widgo-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--widgo-fg) 48%, transparent);
+}
+[data-widgo-im][data-styled="true"] [data-widgo-im-news] p {
+  padding: 12px 24px;
+  background: var(--widgo-surface);
+}
+[data-styled="true"] :is([data-widgo-im-footer], [data-widgo-im-buttons]) {
+  gap: 10px;
+}
+[data-styled="true"] [data-widgo-im-footer] {
+  padding: 14px 24px;
+  border-top: 1px solid var(--widgo-border);
+}
+[data-widgo-im][data-styled="true"] [data-widgo-im-footer] button {
+  padding: 9px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  background: var(--widgo-surface);
+}
+[data-widgo-im][data-styled="true"] [data-widgo-im-footer] [data-widgo-im-confirm] {
+  color: var(--widgo-accent-fg);
+  background: var(--widgo-accent);
+}
+[data-widgo-im][data-styled="true"] [data-widgo-im-footer] button[aria-disabled="true"] {
+  color: var(--widgo-muted);
+  background: var(--widgo-surface);
+}
+[data-styled="true"] [data-widgo-im-fill] {
+  background: color-mix(in srgb, var(--widgo-accent-fg) 28%, transparent);
+}
+
+@media (max-width: 639px) {
+  [data-widgo-im][data-styled="true"][data-placement="dialog"] [data-widgo-im-panel] {
+    border-radius: 20px 20px 0 0;
+  }
+  [data-styled="true"][data-placement="dialog"] [data-widgo-im-footer] {
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-widgo-im][data-styled="true"] :is([data-widgo-im-cancel], select):hover {
+    background: color-mix(in srgb, var(--widgo-fg) 10%, var(--widgo-bg));
+  }
+  [data-widgo-im][data-styled="true"] [data-widgo-im-confirm]:hover {
+    background: color-mix(in srgb, var(--widgo-accent) 88%, var(--widgo-bg));
+  }
+  [data-widgo-im][data-styled="true"] [data-widgo-im-toggle]:hover svg {
+    color: var(--widgo-fg);
+  }
+}
+
+[data-widgo-im][data-styled="true"] :is(button, a, input, select):focus-visible {
+  outline: 2px solid var(--widgo-accent);
+  outline-offset: 2px;
+}
+
+/* ---- Media ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  /* Only opacity moves. !important so state rules of any specificity can't reintroduce motion. */
+  [data-widgo-im] :is(button, [data-widgo-im-panel], [data-widgo-im-fill]) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    transform: none !important;
+  }
+  /* The sheet can't slide, so a closed one fades out instead. */
+  [data-widgo-im] [data-widgo-im-panel][data-state="closed"] {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the slide rule */
+    opacity: 0 !important;
+  }
+  /* A chevron says something by where it points, so it gets there at once. */
+  [data-widgo-im] svg {
+    transition: none;
+  }
+  /* The second is still seen to pass. */
+  [data-widgo-im] [data-widgo-im-confirm] [data-widgo-im-fill] {
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+  [data-widgo-im] [data-widgo-im-confirm][data-holding] [data-widgo-im-fill] {
+    opacity: 1;
+    transition: opacity 1s linear;
+  }
+}
+
+/* Nothing here can be answered on paper. */
+@media print {
+  [data-widgo-im] {
+    display: none;
+  }
+}
+
+/* Tints and shadows are gone, so edges and system colours say what is what. */
+@media (forced-colors: active) {
+  [data-widgo-im][data-widgo-im]
+    :is([data-widgo-im-panel], [data-widgo-im-footer] button, select, [data-widgo-im-type] input) {
+    border: 1px solid CanvasText;
+  }
+  [data-widgo-im] [data-widgo-im-confirm] [data-widgo-im-fill] {
+    top: auto;
+    height: 4px;
+    background: Highlight;
+  }
+  [data-widgo-im] button[aria-disabled="true"] {
+    color: GrayText;
+  }
+}
