@@ -20,6 +20,9 @@ const names = [
   "away",
   "shelf, compare view open",
   "shelf, in a drag",
+  "conflict, dialog open",
+  "conflict, menu open",
+  "conflict, saving",
 ];
 
 test("every widget on the page is measured", async ({ page }) => {

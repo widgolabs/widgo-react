@@ -2,6 +2,7 @@ import { type ChatAdapter, ChatWidget, createChat } from "@widgo/react";
 import { WhileAway } from "@widgo/react/away";
 import { Changelog } from "@widgo/react/changelog";
 import { Checklist } from "@widgo/react/checklist";
+import { Conflict } from "@widgo/react/conflict";
 import { CookieConsent, createConsent } from "@widgo/react/consent";
 import { Feedback } from "@widgo/react/feedback";
 import { Markdown } from "@widgo/react/markdown";
@@ -16,6 +17,7 @@ import "@widgo/react/checklist.css";
 import "@widgo/react/permission.css";
 import "@widgo/react/away.css";
 import "@widgo/react/shelf.css";
+import "@widgo/react/conflict.css";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { EmojiButton } from "../../src/emoji";
@@ -88,6 +90,24 @@ const shelf = (variant: "tray" | "edge", open: boolean): Case => ({
   },
 });
 
+/** `press` is what it is in the middle of: nothing, a menu, or a save that never ends. */
+const conflict = (variant: "sides" | "swap", press?: string): Case => ({
+  element: () => (
+    <Conflict
+      base={{ phone: "1" }}
+      mine={{ phone: "2" }}
+      theirs={{ phone: "3" }}
+      fields={[{ key: "phone", label: "Phone", editable: true }]}
+      variant={variant}
+      prefer="mine"
+      onResolve={() => new Promise<never>(() => {})}
+    />
+  ),
+  act: () => {
+    if (press) document.querySelector<HTMLElement>(press)?.click();
+  },
+});
+
 const cases: Record<string, Case> = {
   chat: reply(),
   "chat, typewriter": reply("typewriter"),
@@ -132,6 +152,9 @@ const cases: Record<string, Case> = {
   },
   "shelf, compare view open": shelf("tray", true),
   "shelf, in a drag": shelf("edge", false),
+  "conflict, dialog open": conflict("sides"),
+  "conflict, menu open": conflict("swap", "[data-widgo-cf-swap]"),
+  "conflict, saving": conflict("sides", "[data-widgo-cf-save]"),
 };
 
 const frame = () => new Promise((r) => requestAnimationFrame(r));

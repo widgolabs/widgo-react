@@ -1,6 +1,6 @@
 import { defineConfig } from "tsdown";
 
-const clientEntries = new Set([
+const clientChunks = new Set([
   "index",
   "markdown/index",
   "emoji/index",
@@ -13,6 +13,8 @@ const clientEntries = new Set([
   "permission/index",
   "away/index",
   "shelf/index",
+  // Not conflict/index: its mergeRecords also runs on a server, so only its interface is marked.
+  "conflict-ui",
 ]);
 
 export default defineConfig({
@@ -30,6 +32,7 @@ export default defineConfig({
     "permission/index": "src/permission/index.tsx",
     "away/index": "src/away/index.tsx",
     "shelf/index": "src/shelf/index.tsx",
+    "conflict/index": "src/conflict/index.tsx",
   },
   format: "esm",
   platform: "neutral",
@@ -46,6 +49,7 @@ export default defineConfig({
     { from: "src/permission.css", to: "dist" },
     { from: "src/away.css", to: "dist" },
     { from: "src/shelf.css", to: "dist" },
+    { from: "src/conflict.css", to: "dist" },
   ],
   outputOptions: {
     // The pieces every widget shares stay in one chunk, so a new widget importing only some of
@@ -61,8 +65,13 @@ export default defineConfig({
           test: /src[\\/]react[\\/]shared[\\/](use-store|disclosure-context)\.tsx?$/,
           priority: 1,
         },
+        { name: "conflict-merge", test: /src[\\/]core[\\/]conflict-merge\.ts$/ },
+        {
+          name: "conflict-ui",
+          test: /src[\\/](core[\\/]conflict\.ts|conflict[\\/](?!index)[\w-]+\.tsx?)$/,
+        },
       ],
     },
-    banner: (chunk) => (chunk.isEntry && clientEntries.has(chunk.name) ? '"use client";' : ""),
+    banner: (chunk) => (clientChunks.has(chunk.name) ? '"use client";' : ""),
   },
 });

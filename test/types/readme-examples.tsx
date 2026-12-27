@@ -5,6 +5,7 @@ import { fetchSSE } from "../../src/adapters";
 import { useWhileAway, WhileAway, type WhileAwayItem } from "../../src/away";
 import { Changelog, type ChangelogEntry, useChangelog } from "../../src/changelog";
 import { Checklist, type ChecklistStep } from "../../src/checklist";
+import { Conflict, type ConflictField, mergeRecords } from "../../src/conflict";
 import {
   type Consent,
   ConsentGate,
@@ -577,4 +578,60 @@ export function OwnComparePage(): React.JSX.Element {
       onCompare={(items) => router.push(`/compare?ids=${items.map((i) => i.id).join()}`)}
     />
   );
+}
+
+// Conflict
+type Contact = { name: string; phone: string | null; notes: string; renews: Date };
+type ContactFields = Pick<Contact, "name" | "notes">;
+declare const api: {
+  save(contact: Contact | null): Promise<{ conflict: true; record: Contact } | { conflict: false }>;
+};
+declare function ContactForm(props: {
+  value: ContactFields;
+  onChange: (value: ContactFields) => void;
+  onSave: () => void;
+}): React.JSX.Element;
+
+const contactFields: ConflictField<Contact>[] = [
+  { key: "name", label: "Name" },
+  { key: "phone", label: "Phone" },
+  { key: "notes", label: "Notes", editable: true },
+  { key: "renews", label: "Renewal", format: (date) => date.toLocaleDateString() },
+];
+
+export function ContactPage({ loaded }: { loaded: Contact }): React.JSX.Element {
+  const [form, setForm] = useState({ name: loaded.name, notes: loaded.notes });
+  const [newer, setNewer] = useState<Contact>();
+
+  async function save(contact: Contact | null) {
+    const answer = await api.save(contact);
+    if (answer.conflict) return { theirs: answer.record };
+    setNewer(undefined);
+  }
+  return (
+    <>
+      <ContactForm
+        value={form}
+        onChange={setForm}
+        onSave={async () => setNewer((await save({ ...loaded, ...form }))?.theirs)}
+      />
+      <Conflict
+        base={loaded}
+        mine={{ ...loaded, ...form }}
+        theirs={newer}
+        fields={contactFields}
+        autoResolve
+        onResolve={save}
+        onCancel={() => setNewer(undefined)}
+      />
+    </>
+  );
+}
+
+export async function mergeOnServer(
+  { base, mine, theirs }: Record<"base" | "mine" | "theirs", Contact>,
+  store: (record: Contact) => Promise<void>,
+): Promise<void> {
+  const { merged, clashes } = mergeRecords({ base, mine, theirs });
+  if (clashes.length === 0) await store(merged);
 }

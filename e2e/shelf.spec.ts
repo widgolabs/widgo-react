@@ -137,6 +137,10 @@ test.describe("shelf: landing", () => {
         );
       });
       await dragOver(page, "birch", variant);
+      // The flight aims at where the thumbnail rests, so the shelf has to be all the way out.
+      await shelf(page).evaluate((el) =>
+        Promise.allSettled(el.getAnimations().map((a) => a.finished)),
+      );
       await page.mouse.up();
       await expect(ghost(page)).toHaveCount(0);
       const { ghost: flown, thumb } = await page.evaluate(
