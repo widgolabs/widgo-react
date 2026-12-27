@@ -1,6 +1,6 @@
 {
   "name": "@widgo/react",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Tiny, backend-agnostic React widgets: chat, feedback, cookie consent, changelog, onboarding checklist, permission prompts, while-you-were-away catch-up, compare shelf, edit conflicts, delete impact, cart check and an offline outbox.",
   "license": "MIT",
   "author": "Widgo",
