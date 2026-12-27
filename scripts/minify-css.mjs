@@ -114,6 +114,16 @@ const checks = {
     /prefers-reduced-motion:reduce/,
     /forced-colors:active/,
   ],
+  "dist/outbox.css": [
+    /light-dark\(/,
+    /color-mix\(/,
+    /--widgo-z:\s*2147483000\b/,
+    /container-type:inline-size/,
+    /@container \(min-width: ?480px\)/,
+    /@starting-style/,
+    /prefers-reduced-motion:reduce/,
+    /forced-colors:active/,
+  ],
   "dist/feedback.css": [
     /light-dark\(/,
     /color-mix\(/,

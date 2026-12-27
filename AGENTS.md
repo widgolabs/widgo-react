@@ -1,7 +1,7 @@
 # Widgo Chat — rules for contributors and agents
 
 `@widgo/react` is a small library of backend-agnostic React widgets (chat,
-feedback, cookie consent, changelog, onboarding checklist, permission, while-away catch-up, compare shelf, edit conflict, delete impact and cart check), one entry per widget on a shared layer. These rules apply to every human and every automated agent working in this repo. If a
+feedback, cookie consent, changelog, onboarding checklist, permission, while-away catch-up, compare shelf, edit conflict, delete impact, cart check and outbox), one entry per widget on a shared layer. These rules apply to every human and every automated agent working in this repo. If a
 rule here conflicts with a tool's default, this file wins.
 
 ## Source of truth
@@ -35,6 +35,7 @@ Change behaviour only by changing the spec first, in the same PR.
    | `conflict`       | 7.85 KB  |
    | `impact`         | 7.5 KB   |
    | `cart`           | 10.3 KB  |
+   | `outbox`         | 7 KB     |
    | `styles.css`     | 7.75 KB  |
    | `motion.css`     | 1.5 KB   |
    | `tools.css`      | 2.5 KB   |
@@ -48,6 +49,7 @@ Change behaviour only by changing the spec first, in the same PR.
    | `conflict.css`   | 4 KB     |
    | `impact.css`     | 3.5 KB   |
    | `cart.css`       | 3.75 KB  |
+   | `outbox.css`     | 3.5 KB   |
 
 2. **Zero runtime dependencies.** `react` and `react-dom` are peers only.
    Adding to `dependencies` requires an owner decision.
@@ -84,7 +86,8 @@ Change behaviour only by changing the spec first, in the same PR.
   `src/shelf/` → `@widgo/react/shelf`,
   `src/conflict/` → `@widgo/react/conflict`,
   `src/impact/` → `@widgo/react/impact`,
-  `src/cart/` → `@widgo/react/cart`), with its own standalone
+  `src/cart/` → `@widgo/react/cart`,
+  `src/outbox/` → `@widgo/react/outbox`), with its own standalone
   stylesheet. Code two widgets need lives in `src/core` or
   `src/react/shared/`; a widget never imports another widget's files, and
   chat users never pay for it. A new widget must not grow `index` or another

@@ -2,8 +2,9 @@
 
 Tiny, backend-agnostic React widgets: a chat, a feedback widget, a cookie consent
 banner, a changelog, an onboarding checklist, permission prompts, a "while you were
-away" catch-up, a compare shelf, edit conflicts, what a deletion takes with it and
-a cart check. One import per widget, shared tokens and conventions, zero runtime dependencies.
+away" catch-up, a compare shelf, edit conflicts, what a deletion takes with it, a
+cart check and an outbox for bad connections. One import per widget, shared tokens
+and conventions, zero runtime dependencies.
 
 ```sh
 npm i @widgo/react
@@ -1362,6 +1363,163 @@ if (difference) log(`${changes.length} changes, ${formatMoney(difference, "EUR",
 `cart.css` stands alone with the same tokens as the chat; add `[data-widgo-ct]` to
 your theming rule to recolour it too.
 
+## Outbox
+
+Somebody works on a train. Outbox keeps each change until your server has it,
+sends it when the connection is back, always shows what is still waiting, and
+lets them settle what the server wouldn't take. Its own entry, so users of the
+other widgets never load it.
+
+```tsx
+import { conflicted, createOutbox, Outbox, refused } from "@widgo/react/outbox";
+import "@widgo/react/outbox.css";
+
+type Task = { id: string; title: string; notes: string };
+type Edit = { base: Task; task: Task };
+
+// Once for the whole page, outside any component.
+const outbox = createOutbox<Edit>({
+  storageKey: "acme-outbox",
+  async send(item, { signal }) {
+    const res = await fetch(`/api/tasks/${item.payload.task.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "Idempotency-Key": item.id },
+      body: JSON.stringify(item.payload),
+      signal,
+    });
+    if (res.status === 409) throw conflicted();
+    if (res.status === 422) throw refused(await res.text());
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+  },
+});
+
+export const saveTask = (base: Task, task: Task) =>
+  outbox.add({ label: `Edited “${task.title}”`, key: task.id, payload: { base, task } });
+
+export function App() {
+  return <Outbox outbox={outbox} />;
+}
+```
+
+**It sends at least once, never exactly once.** An answer can get lost after your
+server has done the work, and then the change is sent again. Every change has an
+id that stays the same on each attempt. Your server has to use it: remember the
+id together with the change it applied, and answer a repeat with success without
+doing it again. Don't remember one it refused, or Retry can't work.
+
+What `send` does decides what happens:
+
+- It resolves: the change is sent, and gone from the list.
+- It throws `refused(reason)`: trying again won't help. The change waits under
+  "needs you" with your reason, Retry and Discard. Use it for a lost session
+  too, with a reason that says to sign in.
+- It throws `conflicted(reason?)`: somebody else changed the same thing. The
+  change waits for `onReview`, see below.
+- It throws anything else: no way through. It is tried again after 1 s, 2 s and so
+  on up to a minute, a little at random, and at once when the connection is back,
+  the page is looked at again, or somebody presses "Try now".
+
+| Option           | What it does                                                              | Default        |
+| ---------------- | ------------------------------------------------------------------------- | -------------- |
+| `send`           | `(item, { signal }) => Promise`                                           | required       |
+| `storageKey`     | keeps the changes in storage, and shares them between tabs                | nothing stored |
+| `storage`        | another storage, such as `sessionStorage`                                 | `localStorage` |
+| `limit`          | how many different keys are sent at once                                  | `3`            |
+| `timeout`        | milliseconds until `signal` aborts and the change is tried again          | `60000`        |
+| `warnOnLeave`    | the browser asks before the page is left with something that isn't stored | `false`        |
+| `onStorageError` | storage is full or blocked; the changes are still in memory               | —              |
+| `onDiscard`      | somebody gave a change up; take it back where you show it                 | —              |
+
+- `add({ label, payload, key?, detail?, replace? })` returns the id. Changes with
+  the same `key` are sent strictly in order, and one that needs somebody holds
+  back only its own key. `replace: true` takes the place of the last change with
+  that key unless it is being sent already, so ten edits to a title are one
+  request. Use it when the newer change contains the older one.
+- `retry(id?)`, `discard(id)` and `amend(id, payload)`, which puts settled content
+  in the place of a change that needs somebody.
+- `clear()` drops everything, in storage and in other tabs too. **Call it when
+  somebody signs out**, or the next person at that computer sends their changes.
+
+| Prop       | Values                                                   | Default            |
+| ---------- | -------------------------------------------------------- | ------------------ |
+| `variant`  | `pill`, `bar`, `inline`                                  | `pill`             |
+| `position` | `end`, `start` for the pill; `bottom`, `top` for the bar | `end` and `bottom` |
+| `onReview` | `(item) => void`: opens your way to settle a conflict    | —                  |
+| `max`      | how many changes are listed; the rest is a number        | `50`               |
+| `locale`   | for plurals and numbers                                  | the reader's       |
+| `theme`    | `light`, `dark`                                          | the OS             |
+
+- `pill` floats in a corner, "3 changes waiting", and opens the list above it, or as
+  a bottom sheet on a phone.
+- `bar` is as wide as the page and grows in place. It lies over the page, so give the
+  page room if something there must stay in view:
+  `body:has([data-widgo-ob-trigger]) { padding-bottom: 44px; }`.
+- `inline` goes in your own header or toolbar: "Saved", "Saving", "3 waiting", "1
+  needs you". It is always there; the other two only show up when something is
+  waiting, and say "All sent" before they leave.
+
+**Storage.** A stored payload has to be JSON, and shouldn't be changed after `add`.
+**Never put a token or a password in it**: every script on your origin can read
+`localStorage`. Add credentials in `send`. If storage is full or blocked, the
+list says to keep the page open, and nothing in memory is lost.
+`localStorage.clear()` anywhere in your app empties the outbox as well.
+
+**Several tabs** with one `storageKey` show the same list, and only one of them
+sends, by a Web Lock. Where there are none, on plain `http` or in an old browser,
+an entry in storage that runs out after 10 seconds stands in for it. That makes two
+at once unlikely, not impossible, and the id covers the rest.
+
+**Conflicts** go well with [Conflict](#conflict). Outbox doesn't load it: `onReview`
+gets the change, and what was settled goes back in its place.
+
+```tsx
+import { Conflict } from "@widgo/react/conflict";
+import { Outbox, type OutboxItem } from "@widgo/react/outbox";
+
+export function TaskOutbox() {
+  const [review, setReview] = useState<{ item: OutboxItem<Edit>; theirs: Task | null }>();
+  return (
+    <>
+      <Outbox
+        outbox={outbox}
+        onReview={async (item) => setReview({ item, theirs: await loadTask(item.payload.task.id) })}
+      />
+      {review && (
+        <Conflict
+          base={review.item.payload.base}
+          mine={review.item.payload.task}
+          theirs={review.theirs}
+          fields={[
+            { key: "title", label: "Title" },
+            { key: "notes", label: "Notes", editable: true },
+          ]}
+          autoResolve
+          onResolve={(task) => {
+            const { id, payload } = review.item;
+            // Null is an accepted deletion.
+            if (task) outbox.amend(id, { base: review.theirs ?? payload.base, task });
+            else outbox.discard(id);
+            setReview(undefined);
+          }}
+          onCancel={() => setReview(undefined)}
+        />
+      )}
+    </>
+  );
+}
+```
+
+`useOutbox(outbox)` returns the state for an interface of your own, and a second
+argument picks from it, so a component renders only when that changes:
+
+```tsx
+const waiting = useOutbox(outbox, (state) => state.waiting);
+```
+
+The store has no React in it: `getState()` and `subscribe()` work anywhere.
+`labels` changes every word. `outbox.css` stands alone with the same tokens as the
+chat; add `[data-widgo-ob]` to your theming rule to recolour it too.
+
 ## Compose your own
 
 `ChatWidget` is built from `Chat.*` parts. Use them for a different layout:
@@ -1712,6 +1870,7 @@ Gzipped, measured by `pnpm size`:
 | `@widgo/react/conflict`       | 7.81 KB  | 7.85 KB  |
 | `@widgo/react/impact`         | 7.41 KB  | 7.5 KB   |
 | `@widgo/react/cart`           | 10.26 KB | 10.3 KB  |
+| `@widgo/react/outbox`         | 6.93 KB  | 7 KB     |
 | `@widgo/react/styles.css`     | 7.67 KB  | 7.75 KB  |
 | `@widgo/react/motion.css`     | 758 B    | 1.5 KB   |
 | `@widgo/react/tools.css`      | 2.1 KB   | 2.5 KB   |
@@ -1725,6 +1884,7 @@ Gzipped, measured by `pnpm size`:
 | `@widgo/react/conflict.css`   | 3.83 KB  | 4 KB     |
 | `@widgo/react/impact.css`     | 3.09 KB  | 3.5 KB   |
 | `@widgo/react/cart.css`       | 3.73 KB  | 3.75 KB  |
+| `@widgo/react/outbox.css`     | 2.96 KB  | 3.5 KB   |
 
 No runtime dependencies. `react` and `react-dom` are peers.
 

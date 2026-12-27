@@ -111,6 +111,13 @@
     "gzip": true
   },
   {
+    "name": "outbox",
+    "path": "dist/outbox/index.js",
+    "limit": "7 KB",
+    "ignore": ["react", "react-dom"],
+    "gzip": true
+  },
+  {
     "name": "styles.css",
     "path": "dist/styles.css",
     "limit": "7.75 KB",
@@ -198,6 +205,13 @@
     "name": "cart.css",
     "path": "dist/cart.css",
     "limit": "3.75 KB",
+    "rolldown": false,
+    "gzip": true
+  },
+  {
+    "name": "outbox.css",
+    "path": "dist/outbox.css",
+    "limit": "3.5 KB",
     "rolldown": false,
     "gzip": true
   }

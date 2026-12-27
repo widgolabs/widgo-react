@@ -8,6 +8,7 @@ import { CookieConsent, createConsent } from "@widgo/react/consent";
 import { Feedback } from "@widgo/react/feedback";
 import { Impact } from "@widgo/react/impact";
 import { Markdown } from "@widgo/react/markdown";
+import { createOutbox, Outbox, refused } from "@widgo/react/outbox";
 import { Permission } from "@widgo/react/permission";
 import { KeepButton, Shelf, type ShelfEntry, ShelfItem } from "@widgo/react/shelf";
 import "@widgo/react/styles.css";
@@ -22,6 +23,7 @@ import "@widgo/react/shelf.css";
 import "@widgo/react/conflict.css";
 import "@widgo/react/impact.css";
 import "@widgo/react/cart.css";
+import "@widgo/react/outbox.css";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { EmojiButton } from "../../src/emoji";
@@ -43,7 +45,7 @@ const endless: ChatAdapter = {
 type Case = {
   element: () => React.ReactElement;
   /** Gets it into the state it is unmounted from. */
-  act?: () => void;
+  act?: () => void | Promise<void>;
   /** What a host does with what it made itself. */
   end?: () => void;
 };
@@ -163,6 +165,35 @@ const cart = (price: number, ...press: string[]): Case => ({
   },
 });
 
+let boxes = 0;
+/** `send` leaves it in the middle of a request, or with one that needs somebody. */
+const outbox = (
+  variant: "pill" | "bar" | "inline",
+  send: () => unknown,
+  props: { defaultOpen?: boolean; press?: string } = {},
+): Case => {
+  let box: ReturnType<typeof createOutbox>;
+  return {
+    element: () => {
+      // Its own name, or it would wait for the one before to let go of the lock.
+      box = createOutbox({ send, storageKey: `leaks-${boxes++}`, warnOnLeave: true });
+      box.add({ label: "Note", payload: "Hello" });
+      return <Outbox outbox={box} variant={variant} defaultOpen={props.defaultOpen} />;
+    },
+    act: async () => {
+      const { press } = props;
+      if (!press) return;
+      // The answer that brings the button takes a moment.
+      const find = () => document.querySelector<HTMLElement>(press);
+      for (let wait = 0; !find() && wait < 30; wait++) await frame();
+      (find() as HTMLElement).click();
+    },
+    // What it listens to and waits for ends with what is in it.
+    end: () => box.clear(),
+  };
+};
+const pending = () => new Promise<never>(() => {});
+
 const cases: Record<string, Case> = {
   chat: reply(),
   "chat, typewriter": reply("typewriter"),
@@ -216,6 +247,12 @@ const cases: Record<string, Case> = {
   "cart, dialog open": cart(950),
   "cart, confirming": cart(850, "[data-widgo-ct-confirm]"),
   "cart, waiting for the shop": cart(950, "[aria-expanded]", "li:last-child button:last-child"),
+  "outbox, sending": outbox("inline", pending),
+  "outbox, list open": outbox("bar", pending, { defaultOpen: true }),
+  "outbox, asking": outbox("pill", () => Promise.reject(refused()), {
+    defaultOpen: true,
+    press: '[data-widgo-ob-action="ask"]',
+  }),
 };
 
 const frame = () => new Promise((r) => requestAnimationFrame(r));
@@ -229,7 +266,7 @@ async function cycle(name: string, times: number): Promise<void> {
     flushSync(() => root.render(element()));
     for (let wait = 0; !host.firstChild && wait < 10; wait++) await frame();
     if (!host.firstChild) throw new Error(`${name} rendered nothing`);
-    act?.();
+    await act?.();
     await frame();
     await frame();
     root.unmount();

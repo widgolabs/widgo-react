@@ -32,6 +32,14 @@ import {
   type Message,
 } from "../../src/index";
 import { Markdown } from "../../src/markdown";
+import {
+  conflicted,
+  createOutbox,
+  Outbox,
+  type OutboxItem,
+  refused,
+  useOutbox,
+} from "../../src/outbox";
 import { Permission, permissionGuides, usePermission } from "../../src/permission";
 import { KeepButton, Shelf, type ShelfEntry, ShelfItem, useShelf } from "../../src/shelf";
 
@@ -750,4 +758,67 @@ export const savedCart: Cart = {
 export function logChanges(saved: Cart, current: Cart, log: (line: string) => void): void {
   const { changes, difference } = compareCart(saved, current);
   if (difference) log(`${changes.length} changes, ${formatMoney(difference, "EUR", "en")}`);
+}
+
+// Outbox
+type Task = { id: string; title: string; notes: string };
+type Edit = { base: Task; task: Task };
+declare function loadTask(id: string): Promise<Task | null>;
+
+const outbox = createOutbox<Edit>({
+  storageKey: "acme-outbox",
+  async send(item, { signal }) {
+    const res = await fetch(`/api/tasks/${item.payload.task.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "Idempotency-Key": item.id },
+      body: JSON.stringify(item.payload),
+      signal,
+    });
+    if (res.status === 409) throw conflicted();
+    if (res.status === 422) throw refused(await res.text());
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+  },
+});
+
+export const saveTask = (base: Task, task: Task): string =>
+  outbox.add({ label: `Edited “${task.title}”`, key: task.id, payload: { base, task } });
+
+export function OutboxQuickStart(): React.JSX.Element {
+  return <Outbox outbox={outbox} />;
+}
+
+export function TaskOutbox(): React.JSX.Element {
+  const [review, setReview] = useState<{ item: OutboxItem<Edit>; theirs: Task | null }>();
+  return (
+    <>
+      <Outbox
+        outbox={outbox}
+        onReview={async (item) => setReview({ item, theirs: await loadTask(item.payload.task.id) })}
+      />
+      {review && (
+        <Conflict
+          base={review.item.payload.base}
+          mine={review.item.payload.task}
+          theirs={review.theirs}
+          fields={[
+            { key: "title", label: "Title" },
+            { key: "notes", label: "Notes", editable: true },
+          ]}
+          autoResolve
+          onResolve={(task) => {
+            const { id, payload } = review.item;
+            if (task) outbox.amend(id, { base: review.theirs ?? payload.base, task });
+            else outbox.discard(id);
+            setReview(undefined);
+          }}
+          onCancel={() => setReview(undefined)}
+        />
+      )}
+    </>
+  );
+}
+
+export function WaitingCount(): React.JSX.Element {
+  const waiting = useOutbox(outbox, (state) => state.waiting);
+  return <span>{waiting}</span>;
 }

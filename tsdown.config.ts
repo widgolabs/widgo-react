@@ -18,6 +18,8 @@ const clientChunks = new Set([
   "impact/index",
   // Not cart/index either, for its compareCart.
   "cart-ui",
+  // Nor outbox/index: a module that a server loads too may create its store.
+  "outbox-ui",
 ]);
 
 export default defineConfig({
@@ -38,6 +40,7 @@ export default defineConfig({
     "conflict/index": "src/conflict/index.tsx",
     "impact/index": "src/impact/index.tsx",
     "cart/index": "src/cart/index.tsx",
+    "outbox/index": "src/outbox/index.tsx",
   },
   format: "esm",
   platform: "neutral",
@@ -57,6 +60,7 @@ export default defineConfig({
     { from: "src/conflict.css", to: "dist" },
     { from: "src/impact.css", to: "dist" },
     { from: "src/cart.css", to: "dist" },
+    { from: "src/outbox.css", to: "dist" },
   ],
   outputOptions: {
     // The pieces every widget shares stay in one chunk, so a new widget importing only some of
@@ -84,6 +88,8 @@ export default defineConfig({
           name: "cart-ui",
           test: /src[\\/](core[\\/]cart\.ts|cart[\\/](?!index)[\w-]+\.tsx?)$/,
         },
+        { name: "outbox-core", test: /src[\\/]core[\\/]outbox(-turn)?\.ts$/ },
+        { name: "outbox-ui", test: /src[\\/]outbox[\\/](?!index)[\w-]+\.tsx?$/ },
       ],
     },
     banner: (chunk) => (clientChunks.has(chunk.name) ? '"use client";' : ""),

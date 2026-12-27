@@ -29,6 +29,9 @@ const names = [
   "cart, dialog open",
   "cart, confirming",
   "cart, waiting for the shop",
+  "outbox, sending",
+  "outbox, list open",
+  "outbox, asking",
 ];
 
 test("every widget on the page is measured", async ({ page }) => {
