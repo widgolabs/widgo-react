@@ -3,6 +3,7 @@ import {
   Fragment,
   forwardRef,
   type HTMLAttributes,
+  memo,
   type ReactNode,
   type RefAttributes,
   useEffect,
@@ -31,20 +32,59 @@ const MINUTE = 60_000;
 /** Messages further apart than this start a new time group. */
 const GAP = 10 * MINUTE;
 
-/** Short time, with the date when the message is not from today. */
-function formatterOf(timestamps: boolean | { format?: (date: Date) => string } | undefined) {
+/** Short time, with the date when the message is not from `today`. */
+function formatterOf(
+  timestamps: boolean | { format?: (date: Date) => string } | undefined,
+  today: string,
+) {
   if (!timestamps) return null;
   if (typeof timestamps === "object" && timestamps.format) {
     const { format } = timestamps;
-    return (ms: number): string => format(new Date(ms));
+    return (m: MessageType): string => format(new Date(m.createdAt));
   }
   const time = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
   const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-  return (ms: number): string => {
-    const d = new Date(ms);
-    return d.toDateString() === new Date().toDateString() ? time.format(d) : date.format(d);
+  // Formatting is slow next to the rest of a render, and every streamed delta renders the list.
+  const cache = new WeakMap<MessageType, string>();
+  return (m: MessageType): string => {
+    let label = cache.get(m);
+    if (label === undefined) {
+      const d = new Date(m.createdAt);
+      label = (d.toDateString() === today ? time : date).format(d);
+      cache.set(m, label);
+    }
+    return label;
   };
 }
+
+type RowProps = {
+  message: MessageType;
+  /** The text of the time under the bubble, if it gets one. */
+  time: string | undefined;
+  latest: boolean | undefined;
+  avatar: boolean;
+  gutter: boolean;
+};
+
+// memo over plain values: built in the list, the footer element would be new on every delta and
+// re-render every message.
+const Row = memo(function Row({ message, time, latest, avatar, gutter }: RowProps) {
+  return (
+    <Message
+      message={message}
+      footer={
+        time === undefined ? undefined : (
+          <time data-widgo-message-time="" dateTime={new Date(message.createdAt).toISOString()}>
+            {time}
+          </time>
+        )
+      }
+      latest={latest}
+      avatar={avatar}
+      data-widgo-avatar-group={gutter ? "" : undefined}
+    />
+  );
+});
 
 export const Messages: ForwardRefExoticComponent<MessagesProps & RefAttributes<HTMLDivElement>> =
   forwardRef<HTMLDivElement, MessagesProps>(function Messages(
@@ -69,8 +109,9 @@ export const Messages: ForwardRefExoticComponent<MessagesProps & RefAttributes<H
       return () => clearInterval(timer);
     }, [timestamps, open]);
 
-    const format = useMemo(() => formatterOf(timestamps), [timestamps]);
     const now = Date.now();
+    const today = new Date(now).toDateString();
+    const format = useMemo(() => formatterOf(timestamps, today), [timestamps, today]);
     const newestAssistant = messages
       .slice()
       .reverse()
@@ -78,34 +119,37 @@ export const Messages: ForwardRefExoticComponent<MessagesProps & RefAttributes<H
     let previous: MessageType | undefined;
     const items = messages.map((m, i) => {
       const next = messages[i + 1];
-      const label = format?.(m.createdAt);
-      const iso = new Date(m.createdAt).toISOString();
       const separator =
         format && (!previous || m.createdAt - previous.createdAt > GAP) ? (
-          <time key={`time:${m.id}`} data-widgo-time="" dateTime={iso}>
-            {label}
+          <time
+            key={`time:${m.id}`}
+            data-widgo-time=""
+            dateTime={new Date(m.createdAt).toISOString()}
+          >
+            {format(m)}
           </time>
         ) : null;
       // The last message of a run carries the time; the rest of the run shares it.
       // A reply still being written has no time yet: it gets one once it settles.
       const settled = m.status !== "pending" && m.status !== "thinking" && m.status !== "streaming";
-      const footer =
-        format && settled && (!next || next.role !== m.role) ? (
-          <time data-widgo-message-time="" dateTime={iso}>
-            {now - m.createdAt < MINUTE ? labels.justNow : label}
-          </time>
-        ) : undefined;
+      const time =
+        format && settled && (!next || next.role !== m.role)
+          ? now - m.createdAt < MINUTE
+            ? labels.justNow
+            : format(m)
+          : undefined;
+      const beside = gutter && m.role === "assistant";
       previous = m;
       return (
         <Fragment key={m.id}>
           {separator}
           {render?.(m) ?? (
-            <Message
+            <Row
               message={m}
-              footer={footer}
+              time={time}
               latest={m.options?.length ? m.id === newestAssistant : undefined}
-              avatar={gutter && m.role === "assistant" && next?.role !== "assistant"}
-              data-widgo-avatar-group={gutter && m.role === "assistant" ? "" : undefined}
+              avatar={beside && next?.role !== "assistant"}
+              gutter={beside}
             />
           )}
         </Fragment>

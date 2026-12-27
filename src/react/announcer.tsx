@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { newlySettled } from "../core/settled";
 import type { ChatState } from "../core/types";
 import { useChatContext } from "./context";
 import { useChat } from "./use-chat";
@@ -27,17 +28,15 @@ export function Announcer(): React.JSX.Element {
   const [shownLabel, setShownLabel] = useState("");
   const region = useRef<HTMLDivElement | null>(null);
 
-  // Status per id as last seen; null until mount so replies already done at mount stay silent.
-  const seen = useRef<Map<string, string> | null>(null);
+  // The list as last seen; null until mount so replies already done at mount stay silent.
+  const seen = useRef<ChatState["messages"] | null>(null);
   useEffect(() => {
     const previous = seen.current;
-    const next = new Map(messages.map((m) => [m.id, m.status]));
-    seen.current = next;
+    seen.current = messages;
     if (!previous) return;
-    for (const m of messages) {
-      if (m.role !== "assistant" || previous.get(m.id) === m.status) continue;
+    for (const m of newlySettled(previous, messages)) {
       if (m.status === "done") setAnnounced({ key: m.id, text: m.content, rendered: true });
-      else if (m.status === "error" && m.error) {
+      else if (m.error) {
         setAnnounced({ key: `${m.id}:error`, text: m.error, rendered: false });
       }
     }

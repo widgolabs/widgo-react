@@ -60,19 +60,18 @@ export function VoiceButton({
   const recognition = useRef<Recognition | null>(null);
   const base = useRef("");
   const final = useRef("");
-  /** Set by a cancel, so the final result is dropped when the recognizer ends. */
-  const discard = useRef(false);
-  const alive = useRef(true);
+  // The draft as dictation left it. Any other draft was sent or edited since.
+  const written = useRef("");
+  /** Whose late events still count: a stopped recognizer's do, a cancelled or replaced one's don't. */
+  const session = useRef<Recognition | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const audio = useRef<AudioContext | null>(null);
   const frame = useRef(0);
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
 
   useEffect(() => {
-    // StrictMode mounts, cleans up and mounts again: every mount restarts the flag.
-    alive.current = true;
     return () => {
-      alive.current = false;
+      session.current = null;
       recognition.current?.stop();
       recognition.current = null;
       if (frame.current) cancelAnimationFrame(frame.current);
@@ -96,12 +95,13 @@ export function VoiceButton({
   };
 
   // Real mic levels: one analyser frame per animation frame, painted straight onto the bars.
-  const startMic = async (): Promise<void> => {
+  const startMic = async (rec: Recognition): Promise<void> => {
     try {
       const media = navigator.mediaDevices;
       if (!media?.getUserMedia) throw new Error("no microphone");
       const next = await media.getUserMedia({ audio: true });
-      if (!alive.current) {
+      // Dictation can stop, or start again, while the browser is still asking.
+      if (recognition.current !== rec) {
         for (const track of next.getTracks()) track.stop();
         return;
       }
@@ -133,32 +133,58 @@ export function VoiceButton({
       setWave("live");
       tick();
     } catch {
+      if (recognition.current !== rec) return;
       stopMic();
       setWave("idle");
     }
   };
 
+  const write = (text: string): void => {
+    composer.setDraft(text);
+    written.current = composer.getDraft();
+  };
+
+  const settle = (keep: boolean): void => {
+    if (composer.getDraft() !== written.current) return;
+    write(base.current + (keep ? final.current : ""));
+  };
+
   const start = (): void => {
     const rec = new Recognition();
     recognition.current = rec;
-    base.current = composer.getDraft();
+    session.current = rec;
+    base.current = written.current = composer.getDraft();
     final.current = "";
-    discard.current = false;
+    let seen = 0;
+    let skip = 0;
     rec.lang = lang ?? (document.documentElement.lang || navigator.language);
     rec.continuous = true;
     rec.interimResults = true;
     rec.onresult = (event) => {
+      if (session.current !== rec) return;
+      const stopped = recognition.current !== rec;
+      const draft = composer.getDraft();
+      if (draft !== written.current) {
+        // Words that arrive after a stop belong only in a draft nobody has sent or edited since.
+        if (stopped) return;
+        // Carry on from the new draft, without the phrases the old one already showed.
+        base.current = draft;
+        final.current = "";
+        skip = seen;
+      }
+      seen = event.results.length;
       let interim = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
+      for (let i = Math.max(skip, event.resultIndex); i < event.results.length; i++) {
         const result = event.results[i];
         if (!result) continue;
         const text = result[0]?.transcript ?? "";
         if (result.isFinal) final.current += text;
-        else interim += text;
+        else if (!stopped) interim += text;
       }
-      composer.setDraft(base.current + final.current + interim);
+      write(base.current + final.current + interim);
     };
     rec.onerror = (event) => {
+      if (session.current !== rec) return;
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         setMessage(labels.voiceBlocked);
       } else if (event.error === "no-speech") {
@@ -166,12 +192,15 @@ export function VoiceButton({
       }
     };
     rec.onend = () => {
+      if (session.current !== rec) return;
+      session.current = null;
+      // After a stop the draft is already settled, and may have been sent.
+      if (recognition.current !== rec) return;
       recognition.current = null;
       stopMic();
       setWave(null);
-      if (!alive.current) return;
       setListening(false);
-      composer.setDraft(base.current + (discard.current ? "" : final.current));
+      settle(true);
     };
     try {
       rec.start();
@@ -179,23 +208,24 @@ export function VoiceButton({
       setMessage("");
       if (variant === "wave") {
         setWave("idle");
-        void startMic();
+        void startMic(rec);
       }
     } catch {
       recognition.current = null;
+      session.current = null;
     }
   };
 
   const stop = (keep = true): void => {
-    discard.current = !keep;
+    if (!keep) session.current = null;
     const rec = recognition.current;
     recognition.current = null;
+    settle(keep);
     rec?.stop();
     stopMic();
     setWave(null);
     setListening(false);
     setMessage("");
-    composer.setDraft(base.current + (keep ? final.current : ""));
   };
 
   return (

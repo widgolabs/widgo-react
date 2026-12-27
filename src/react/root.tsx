@@ -147,6 +147,7 @@ export const Root: ForwardRefExoticComponent<RootProps & RefAttributes<HTMLDivEl
     // Previews belong to messages: revoke one as soon as its message is gone (reset), all on unmount.
     useEffect(() => {
       const sync = () => {
+        if (previews.current.size === 0) return;
         const live = new Set<string>();
         for (const m of chat.getState().messages) {
           for (const a of m.attachments ?? []) live.add(a.id);

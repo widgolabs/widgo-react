@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { plainText } from "../core/plain-text";
+import { newlySettled } from "../core/settled";
 import type { ChatState } from "../core/types";
 import { useChatContext } from "./context";
 import { XIcon } from "./icons";
@@ -155,7 +156,7 @@ export const Popups: ForwardRefExoticComponent<PopupsProps & RefAttributes<HTMLD
       }
       return chat.subscribe(() => {
         const next = chat.getState();
-        const before = new Map(prev.messages.map((m) => [m.id, m.status]));
+        const before = prev.messages;
         prev = next;
         if (next.open) {
           // The popups go away with whatever focus or pointer they held, which may send no event.
@@ -164,16 +165,12 @@ export const Popups: ForwardRefExoticComponent<PopupsProps & RefAttributes<HTMLD
           return setItems((list) => (list.length ? [] : list));
         }
         const fresh: Item[] = [];
-        for (const m of next.messages) {
-          if (m.role !== "assistant" || m.status !== "done" || before.get(m.id) === "done") {
-            continue;
-          }
-          const text = plainText(m.content);
+        for (const m of newlySettled(before, next.messages)) {
+          const text = m.status === "done" && plainText(m.content);
           if (text) fresh.push({ id: m.id, text, leaving: false });
         }
-        const ids = new Set(next.messages.map((m) => m.id));
         setItems((list) => {
-          let out = list.filter((i) => ids.has(i.id));
+          let out = list.filter((i) => next.messages.some((m) => m.id === i.id));
           if (fresh.length === 0 && out.length === list.length) return list;
           for (const item of fresh) {
             out = [...out, item];

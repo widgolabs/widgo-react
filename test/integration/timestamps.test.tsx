@@ -46,6 +46,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+let renders = 0;
+const Counted = ({ text }: { text: string }) => {
+  renders += 1;
+  return <span>{text}</span>;
+};
+
 describe("timestamps", () => {
   it("adds nothing when off", () => {
     widget([msg({ id: "a" })], false);
@@ -148,5 +154,28 @@ describe("timestamps", () => {
     });
     render(<ChatWidget chat={chat} timestamps labels={{ justNow: "Hace un momento" }} />);
     expect(q("[data-widgo-message-time]")?.textContent).toBe("Hace un momento");
+  });
+
+  it("does not render settled messages again while a reply streams", async () => {
+    const { adapter, emit } = controlled();
+    const history = Array.from({ length: 6 }, (_, i) =>
+      msg({ id: `h${i}`, role: i % 2 ? "assistant" : "user", createdAt: at(8, i) }),
+    );
+    const chat = createChat({ adapter, initialMessages: history, schedule: (f) => f() });
+    render(<ChatWidget chat={chat} timestamps components={{ Markdown: Counted }} />);
+    act(() => chat.open());
+    act(() => chat.send("hi"));
+    await act(async () => emit("one "));
+    renders = 0;
+    for (let i = 0; i < 5; i++) await act(async () => emit("more "));
+    expect(renders).toBe(0);
+  });
+
+  it("moves from the time to the date when the day changes", () => {
+    widget([msg({ id: "a", createdAt: at(9, 0) })], true);
+    expect(q("[data-widgo-message-time]")?.textContent).toBe(time(new Date(at(9, 0))));
+    vi.setSystemTime(new Date(2026, 0, 6, 0, 1));
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(q("[data-widgo-message-time]")?.textContent).toBe(day(new Date(at(9, 0))));
   });
 });

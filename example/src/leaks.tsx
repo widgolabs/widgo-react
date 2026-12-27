@@ -1,0 +1,130 @@
+import { type ChatAdapter, ChatWidget, createChat } from "@widgo/react";
+import { WhileAway } from "@widgo/react/away";
+import { Changelog } from "@widgo/react/changelog";
+import { Checklist } from "@widgo/react/checklist";
+import { CookieConsent, createConsent } from "@widgo/react/consent";
+import { Feedback } from "@widgo/react/feedback";
+import { Markdown } from "@widgo/react/markdown";
+import { Permission } from "@widgo/react/permission";
+import "@widgo/react/styles.css";
+import "@widgo/react/motion.css";
+import "@widgo/react/feedback.css";
+import "@widgo/react/consent.css";
+import "@widgo/react/changelog.css";
+import "@widgo/react/checklist.css";
+import "@widgo/react/permission.css";
+import "@widgo/react/away.css";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
+import { EmojiButton } from "../../src/emoji";
+import "../../src/tools.css";
+
+// Mounts and unmounts each widget over and over for e2e/leaks.spec.ts, always in the middle of
+// something: an open dialog, a reply still arriving, a drag. A new widget adds itself here.
+
+/** Never finishes, and only stops when the widget tells it to. */
+const endless: ChatAdapter = {
+  async *send(_, { signal }) {
+    while (!signal.aborted) {
+      yield "Still **going** ";
+      await new Promise((r) => setTimeout(r, 4));
+    }
+  },
+};
+
+type Case = {
+  element: () => React.ReactElement;
+  /** Gets it into the state it is unmounted from. */
+  act?: () => void;
+  /** What a host does with what it made itself. */
+  end?: () => void;
+};
+
+const reply = (replyAnimation?: "typewriter"): Case => {
+  let chat: ReturnType<typeof createChat>;
+  return {
+    element: () => {
+      chat = createChat({ adapter: endless });
+      chat.open();
+      return (
+        <ChatWidget
+          chat={chat}
+          title="Support"
+          timestamps
+          feedback
+          replyAnimation={replyAnimation}
+          components={{ Markdown }}
+          tools={<EmojiButton />}
+        />
+      );
+    },
+    act: () => void chat.send("Hello"),
+    end: () => chat.stop(),
+  };
+};
+
+const cases: Record<string, Case> = {
+  chat: reply(),
+  "chat, typewriter": reply("typewriter"),
+  feedback: { element: () => <Feedback defaultOpen onSubmit={() => {}} /> },
+  consent: {
+    element: () => (
+      <CookieConsent consent={createConsent({ categories: [{ id: "ads", label: "Ads" }] })} />
+    ),
+  },
+  changelog: {
+    element: () => (
+      <Changelog defaultOpen entries={[{ id: "1", date: "2026-12-20", title: "Dark mode" }]} />
+    ),
+  },
+  checklist: {
+    element: () => (
+      <Checklist
+        placement="floating"
+        defaultOpen
+        steps={[{ id: "1", title: "Add a logo", done: false }]}
+      />
+    ),
+  },
+  permission: {
+    element: () => <Permission permissions={[{ name: "camera" }]} open onOpenChange={() => {}} />,
+  },
+  away: {
+    element: () => (
+      <WhileAway
+        lastSeen={Date.now() - 86_400_000}
+        items={[
+          {
+            id: "1",
+            date: new Date(Date.now() - 3_600_000),
+            title: "Mara replied",
+            group: "comments",
+          },
+        ]}
+        groups={{ comments: { label: "Comments", count: { one: "comment", other: "comments" } } }}
+      />
+    ),
+  },
+};
+
+const frame = () => new Promise((r) => requestAnimationFrame(r));
+
+async function cycle(name: string, times: number): Promise<void> {
+  const { element, act, end } = cases[name] as Case;
+  for (let i = 0; i < times; i++) {
+    localStorage.clear();
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    flushSync(() => root.render(element()));
+    for (let wait = 0; !host.firstChild && wait < 10; wait++) await frame();
+    if (!host.firstChild) throw new Error(`${name} rendered nothing`);
+    act?.();
+    await frame();
+    await frame();
+    root.unmount();
+    end?.();
+    host.remove();
+  }
+}
+
+Object.assign(window, { leaks: { names: Object.keys(cases), cycle } });
