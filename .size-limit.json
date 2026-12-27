@@ -104,6 +104,13 @@
     "gzip": true
   },
   {
+    "name": "cart",
+    "path": "dist/cart/index.js",
+    "limit": "10.3 KB",
+    "ignore": ["react", "react-dom"],
+    "gzip": true
+  },
+  {
     "name": "styles.css",
     "path": "dist/styles.css",
     "limit": "7.75 KB",
@@ -184,6 +191,13 @@
     "name": "impact.css",
     "path": "dist/impact.css",
     "limit": "3.5 KB",
+    "rolldown": false,
+    "gzip": true
+  },
+  {
+    "name": "cart.css",
+    "path": "dist/cart.css",
+    "limit": "3.75 KB",
     "rolldown": false,
     "gzip": true
   }

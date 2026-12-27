@@ -16,6 +16,8 @@ const clientChunks = new Set([
   // Not conflict/index: its mergeRecords also runs on a server, so only its interface is marked.
   "conflict-ui",
   "impact/index",
+  // Not cart/index either, for its compareCart.
+  "cart-ui",
 ]);
 
 export default defineConfig({
@@ -35,6 +37,7 @@ export default defineConfig({
     "shelf/index": "src/shelf/index.tsx",
     "conflict/index": "src/conflict/index.tsx",
     "impact/index": "src/impact/index.tsx",
+    "cart/index": "src/cart/index.tsx",
   },
   format: "esm",
   platform: "neutral",
@@ -53,6 +56,7 @@ export default defineConfig({
     { from: "src/shelf.css", to: "dist" },
     { from: "src/conflict.css", to: "dist" },
     { from: "src/impact.css", to: "dist" },
+    { from: "src/cart.css", to: "dist" },
   ],
   outputOptions: {
     // The pieces every widget shares stay in one chunk, so a new widget importing only some of
@@ -72,6 +76,13 @@ export default defineConfig({
         {
           name: "conflict-ui",
           test: /src[\\/](core[\\/]conflict\.ts|conflict[\\/](?!index)[\w-]+\.tsx?)$/,
+        },
+        // A group takes what it imports along, and the chat would load the cart for its URLs.
+        { name: "url", test: /src[\\/]core[\\/]url\.ts$/, priority: 1 },
+        { name: "cart-compare", test: /src[\\/]core[\\/]cart-compare\.ts$/ },
+        {
+          name: "cart-ui",
+          test: /src[\\/](core[\\/]cart\.ts|cart[\\/](?!index)[\w-]+\.tsx?)$/,
         },
       ],
     },

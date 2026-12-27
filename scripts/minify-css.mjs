@@ -102,6 +102,18 @@ const checks = {
     /prefers-reduced-motion:reduce/,
     /forced-colors:active/,
   ],
+  "dist/cart.css": [
+    /light-dark\(/,
+    /color-mix\(/,
+    /:has\(/,
+    /:dir\(rtl\)/,
+    /--widgo-z:\s*2147483000\b/,
+    /container-type:inline-size/,
+    /@container \(min-width: ?420px\)/,
+    /@starting-style/,
+    /prefers-reduced-motion:reduce/,
+    /forced-colors:active/,
+  ],
   "dist/feedback.css": [
     /light-dark\(/,
     /color-mix\(/,

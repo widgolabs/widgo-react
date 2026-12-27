@@ -3,6 +3,14 @@
 import { useEffect, useState } from "react";
 import { fetchSSE } from "../../src/adapters";
 import { useWhileAway, WhileAway, type WhileAwayItem } from "../../src/away";
+import {
+  type Cart,
+  CartCheck,
+  type CartLine,
+  type CartResult,
+  compareCart,
+  formatMoney,
+} from "../../src/cart";
 import { Changelog, type ChangelogEntry, useChangelog } from "../../src/changelog";
 import { Checklist, type ChecklistStep } from "../../src/checklist";
 import { Conflict, type ConflictField, mergeRecords } from "../../src/conflict";
@@ -700,3 +708,46 @@ export const impactGroups: ImpactGroup[] = [
   },
   { id: "invoices", label: "Invoices", effect: "kept" },
 ];
+
+// Cart check
+declare const shop: {
+  order(
+    result: CartResult,
+  ): Promise<{ changed: true; cart: Cart } | { changed: false; id: string }>;
+  similar(id: string, signal: AbortSignal): Promise<CartLine[]>;
+  watch(ids: string[]): void;
+};
+
+export function Checkout({ saved, current }: { saved: Cart; current?: Cart }): React.JSX.Element {
+  const router = useRouter();
+
+  async function order(result: CartResult) {
+    const answer = await shop.order(result);
+    if (answer.changed) return { now: answer.cart };
+    router.push(`/pay/${answer.id}`);
+  }
+  return (
+    <CartCheck
+      before={saved}
+      now={current} // undefined while it loads
+      replacements={(line, { signal }) => shop.similar(line.id, signal)}
+      onNotify={(lines) => shop.watch(lines.map((line) => line.id))}
+      onConfirm={order}
+      onEmpty={() => router.push("/")}
+    />
+  );
+}
+
+export const savedCart: Cart = {
+  currency: "EUR",
+  lines: [
+    { id: "lamp", name: "Desk lamp", variant: "Black", quantity: 1, price: 8900 },
+    { id: "mug", name: "Stoneware mug", image: "/mug.webp", quantity: 4, price: 1400 },
+  ],
+  fees: [{ id: "delivery", name: "Delivery", amount: 490 }], // below zero for a discount
+};
+
+export function logChanges(saved: Cart, current: Cart, log: (line: string) => void): void {
+  const { changes, difference } = compareCart(saved, current);
+  if (difference) log(`${changes.length} changes, ${formatMoney(difference, "EUR", "en")}`);
+}
