@@ -1,5 +1,22 @@
 # @widgo/react
 
+## 0.4.0
+
+### Minor Changes
+
+- 0f62e5f: Add a "while you were away" catch-up at `@widgo/react/away`, with its own `away.css`: pass your account's recent activity and returning visitors see what happened since they were last here, as an inline or corner card with counts or your own text, and a grouped, event or single-item list. It never shows on a first visit or a quick reload, survives reloads and slow data until it is dismissed, and works across tabs or with a last-seen time kept on your server. A `useWhileAway` hook gives you the same logic for your own design.
+- a9f92c8: Add a cart check at `@widgo/react/cart`, with its own `cart.css`: when a saved cart no longer matches the shop, it shows what got dearer, cheaper, short or sold out before the person pays, and asks only about the changes that matter. Each can be accepted, swapped or removed, and undone until the order is confirmed. Three layouts (`list`, `receipt`, `steps`) in a dialog or in the page, replacements with their price difference, totals from the shop or the sum of what is kept, and an order that changes once more on the way without losing an answer. `useCartCheck` has the same behaviour without the interface, `compareCart` is the comparison alone, for the browser or a server, and `formatMoney` writes an amount in minor units.
+- b5ea5c3: Add an edit conflict widget at `@widgo/react/conflict`, with its own `conflict.css`: when somebody else saved a record while it was being edited, it combines both versions by itself and asks only about the fields both people changed. Three layouts (`sides`, `swap`, `steps`) in a dialog or in the page, words that differ marked, a third answer in the person's own words, records deleted meanwhile, and a newer version that arrives halfway without losing a choice. `useConflict` has the same behaviour without the interface, and `mergeRecords` is the merge alone, for the browser or a server.
+- 1988149: Add a delete impact widget at `@widgo/react/impact`, with its own `impact.css`: before somebody deletes something, it shows what goes with it, loaded or ready, and lets them deal with that first, such as moving the files somewhere else. Three layouts (`summary`, `checks`, `tree`) in a dialog or in the page, names loaded page by page, groups that block with a link to where to fix it, and three ways to confirm (`button`, `type`, `hold`). When the server says that the impact has changed, it points out what is new and asks again. `useImpact` has the same behaviour without the interface.
+- 20818cf: Add an outbox widget at `@widgo/react/outbox`, with its own `outbox.css`, for people who work with a bad or no connection: it shows which changes are waiting, sends them when the connection is back, and lets a person retry, discard or review the ones that failed. Three layouts (`pill`, `bar`, `inline`) on a store without React, `createOutbox`, that keeps the order per key, backs off, can keep the changes in storage and share them between tabs, and gives every change an id that stays the same on each attempt. It sends at least once, so the server uses that id to do the work once.
+- 831399e: Add a permission widget at `@widgo/react/permission`, with its own `permission.css`: ask for the camera, microphone, location or notifications in your own words, in a dialog, strip or block, before the browser does. After a block it shows the steps for the visitor's own browser and carries on by itself once access is back. `usePermission` is the same behaviour without the UI.
+- 2c64061: Add a compare shelf at `@widgo/react/shelf`, with its own `shelf.css`: visitors drag, throw or press Keep to put things on a shelf while they browse, then see them side by side as cards or a table, with the rows that differ standing out. Five shelves (`tray`, `stack`, `bar`, `edge`, `zone`) that fit every screen from 320px up, mouse, touch and keyboard, items remembered between visits, and links that share a comparison.
+
+### Patch Changes
+
+- b8afbb2: Fix `VoiceButton` when the browser answers late: a microphone granted after you cancel is released, a quick restart keeps going, and a sent message no longer comes back into the field. You can also send or type while still dictating, and it carries on from what the field holds.
+- b8afbb2: Long chats stream more smoothly with `timestamps` on: earlier messages no longer render again for every piece of a reply. The typewriter's timer stops once it has caught up, and only replies that can animate listen for the reduced-motion setting.
+
 ## 0.3.0
 
 ### Minor Changes
