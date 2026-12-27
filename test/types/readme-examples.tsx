@@ -2,6 +2,7 @@
 // When the README changes, change the matching function here; a drifting API fails the build.
 import { useEffect, useState } from "react";
 import { fetchSSE } from "../../src/adapters";
+import { useWhileAway, WhileAway, type WhileAwayItem } from "../../src/away";
 import { Changelog, type ChangelogEntry, useChangelog } from "../../src/changelog";
 import { Checklist, type ChecklistStep } from "../../src/checklist";
 import {
@@ -445,5 +446,73 @@ export function NotifyButton(): React.JSX.Element | null {
     <button type="button" onClick={() => void request()}>
       Tell me when it's ready
     </button>
+  );
+}
+
+// While away
+const activity: WhileAwayItem[] = [
+  {
+    id: "c-81",
+    date: "2026-12-25T07:40:00Z",
+    group: "comments",
+    title: "Mara replied on Autumn lookbook",
+    href: "/files/lookbook#c-81",
+  },
+  {
+    id: "o-1042",
+    date: "2026-12-25T02:10:00Z",
+    group: "orders",
+    title: "Order 1042 needs a new address",
+    importance: 1,
+  },
+];
+
+export function WhileAwayQuickStart(): React.JSX.Element {
+  return (
+    <WhileAway
+      items={activity}
+      groups={{
+        comments: { label: "Comments", count: { one: "comment", other: "comments" } },
+        orders: { label: "Orders", count: { one: "order", other: "orders" } },
+      }}
+    />
+  );
+}
+
+export function CatchUp({
+  lastSeen,
+  items,
+}: {
+  lastSeen?: string | null;
+  items?: WhileAwayItem[];
+}): React.JSX.Element {
+  return (
+    <WhileAway
+      items={items}
+      lastSeen={lastSeen} // undefined while loading, null for a first visit
+      onLastSeen={(at) =>
+        fetch("/api/last-seen", { method: "PUT", body: at.toISOString(), keepalive: true })
+      }
+      placement="corner"
+      list="events"
+    />
+  );
+}
+
+export function Shell({ children }: { children: React.ReactNode }): React.JSX.Element {
+  useWhileAway(undefined);
+  return <>{children}</>;
+}
+
+export function MyCatchUp({ items }: { items?: WhileAwayItem[] }): React.JSX.Element | null {
+  const { items: news, from, dismiss } = useWhileAway(items);
+  if (!from) return null;
+  return (
+    <aside>
+      {news.length} things happened since {from.toLocaleString()}
+      <button type="button" onClick={dismiss}>
+        Got it
+      </button>
+    </aside>
   );
 }

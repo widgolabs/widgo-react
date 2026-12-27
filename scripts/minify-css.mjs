@@ -56,6 +56,15 @@ const checks = {
     /prefers-reduced-motion:reduce/,
     /forced-colors:active/,
   ],
+  "dist/away.css": [
+    /light-dark\(/,
+    /color-mix\(/,
+    /--widgo-z:\s*2147483000\b/,
+    /@starting-style/,
+    /grid-template:0fr/,
+    /prefers-reduced-motion:reduce/,
+    /forced-colors:active/,
+  ],
   "dist/feedback.css": [
     /light-dark\(/,
     /color-mix\(/,

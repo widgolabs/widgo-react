@@ -1,8 +1,9 @@
 # @widgo/react
 
 Tiny, backend-agnostic React widgets: a chat, a feedback widget, a cookie consent
-banner, a changelog, an onboarding checklist and permission prompts. One import per
-widget, shared tokens and conventions, zero runtime dependencies.
+banner, a changelog, an onboarding checklist, permission prompts and a "while you
+were away" catch-up. One import per widget, shared tokens and conventions, zero
+runtime dependencies.
 
 ```sh
 npm i @widgo/react
@@ -764,6 +765,120 @@ Inside an iframe the embedding page has to allow it, for example with
 `allow="camera; microphone"`. `permission.css` stands alone with the same tokens
 as the chat; add `[data-widgo-pm]` to your theming rule to recolour it too.
 
+## While away
+
+A short catch-up for returning visitors: what happened in their account since
+they were last here. Its own entry, so users of the other widgets never load
+it. You pass recent activity; the widget works out which of it is news to this
+visitor, and renders nothing when there is none:
+
+```tsx
+import { WhileAway, type WhileAwayItem } from "@widgo/react/away";
+import "@widgo/react/away.css";
+
+const activity: WhileAwayItem[] = [
+  {
+    id: "c-81",
+    date: "2026-12-25T07:40:00Z",
+    group: "comments",
+    title: "Mara replied on Autumn lookbook",
+    href: "/files/lookbook#c-81",
+  },
+  {
+    id: "o-1042",
+    date: "2026-12-25T02:10:00Z",
+    group: "orders",
+    title: "Order 1042 needs a new address",
+    importance: 1,
+  },
+];
+
+<WhileAway
+  items={activity}
+  groups={{
+    comments: { label: "Comments", count: { one: "comment", other: "comments" } },
+    orders: { label: "Orders", count: { one: "order", other: "orders" } },
+  }}
+/>;
+```
+
+It shows once someone has been gone for `minAway` (4 hours by default), and
+lists the items dated between their last activity and their return. Never on a
+first visit or after a quick reload. Pass `items={undefined}` while your data
+loads: nothing counts as seen until the visitor dismisses it, so the card is
+still there after a reload or a slow response. A tab left open overnight
+counts as away too, and several tabs share one record.
+
+| Prop        | Values                                                    | Default   |
+| ----------- | --------------------------------------------------------- | --------- |
+| `summary`   | `counts`, `written` (your own `text`)                     | `counts`  |
+| `list`      | `grouped`, `events` (with pictures and actions), `single` | `grouped` |
+| `placement` | `inline`, `corner` (floats, never takes focus)            | `inline`  |
+| `position`  | `end`, `start`                                            | `end`     |
+| `max`       | rows before "N more"                                      | `5`       |
+| `minAway`   | milliseconds                                              | 4 hours   |
+| `surface`   | `solid`, `glow`, `frosted`                                | `solid`   |
+| `theme`     | `light`, `dark`                                           | the OS    |
+
+Items with a higher `importance` come first, then the newest; `single` leads
+with the first and keeps the rest behind "N more". `labels` changes the copy, and `locale` the language of
+numbers, plurals and times.
+
+**Where the last visit is kept.** A few timestamps in `localStorage`, under
+`storageKey` (`"widgo-away"`); `storageKey={null}` keeps them for this mount
+only. To follow people across devices, keep it on your server instead, and
+nothing is stored in the browser:
+
+```tsx
+import { WhileAway, type WhileAwayItem } from "@widgo/react/away";
+
+function CatchUp({ lastSeen, items }: { lastSeen?: string | null; items?: WhileAwayItem[] }) {
+  return (
+    <WhileAway
+      items={items}
+      lastSeen={lastSeen} // undefined while loading, null for a first visit
+      onLastSeen={(at) =>
+        fetch("/api/last-seen", { method: "PUT", body: at.toISOString(), keepalive: true })
+      }
+      placement="corner"
+      list="events"
+    />
+  );
+}
+```
+
+**Mount it app-wide, or tell it where people are.** "Here" means wherever the
+widget is mounted. If the card only lives on a dashboard, call the hook in
+your app's shell so that time on other pages doesn't count as away. The hook
+also hands you the items to draw your own:
+
+```tsx
+import { useWhileAway, type WhileAwayItem } from "@widgo/react/away";
+
+function Shell({ children }: { children: React.ReactNode }) {
+  useWhileAway(undefined);
+  return <>{children}</>;
+}
+
+function MyCatchUp({ items }: { items?: WhileAwayItem[] }) {
+  const { items: news, from, dismiss } = useWhileAway(items);
+  if (!from) return null;
+  return (
+    <aside>
+      {news.length} things happened since {from.toLocaleString()}
+      <button type="button" onClick={dismiss}>
+        Got it
+      </button>
+    </aside>
+  );
+}
+```
+
+Like the other widgets, `corner` defaults to the chat's corner; next to a chat
+use `position="start"` or `inline`. `away.css` stands alone with the same
+tokens as the chat; add `[data-widgo-aw]` to your theming rule to recolour it
+too.
+
 ## Compose your own
 
 `ChatWidget` is built from `Chat.*` parts. Use them for a different layout:
@@ -1109,6 +1224,7 @@ Gzipped, measured by `pnpm size`:
 | `@widgo/react/changelog`      | 4.73 KB  | 4.75 KB  |
 | `@widgo/react/checklist`      | 4.09 KB  | 4.25 KB  |
 | `@widgo/react/permission`     | 8.98 KB  | 9 KB     |
+| `@widgo/react/away`           | 4.21 KB  | 4.25 KB  |
 | `@widgo/react/styles.css`     | 7.67 KB  | 7.75 KB  |
 | `@widgo/react/motion.css`     | 758 B    | 1.5 KB   |
 | `@widgo/react/tools.css`      | 2.1 KB   | 2.5 KB   |
@@ -1117,6 +1233,7 @@ Gzipped, measured by `pnpm size`:
 | `@widgo/react/changelog.css`  | 3.84 KB  | 4 KB     |
 | `@widgo/react/checklist.css`  | 3.67 KB  | 3.75 KB  |
 | `@widgo/react/permission.css` | 3.35 KB  | 3.5 KB   |
+| `@widgo/react/away.css`       | 2.89 KB  | 3 KB     |
 
 No runtime dependencies. `react` and `react-dom` are peers.
 
