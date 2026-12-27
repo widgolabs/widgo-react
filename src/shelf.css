@@ -1,0 +1,1415 @@
+/* @widgo/react/shelf. The chat's conventions: unlayered attribute selectors, px rather than rem,
+   visual rules under [data-styled="true"]. Standalone: it declares the chat's tokens with the
+   chat's defaults, so it needs no other stylesheet and agrees with styles.css beside it. */
+
+/* Defaults at zero specificity, so a host class overrides them in any load order. The keep button
+   stands in the host's page, outside the root, so it carries them too. */
+:where([data-widgo-sh], [data-widgo-sh-keep]) {
+  /* Near-black: the brand greens fall short of 4.5:1 under white text. */
+  --widgo-accent: light-dark(#18181b, #f4f4f5);
+  /* Extra token: text and icons on the accent. Set it together with --widgo-accent. */
+  --widgo-accent-fg: light-dark(#fff, #18181b);
+  --widgo-bg: light-dark(#fff, #18181b);
+  --widgo-fg: light-dark(#18181b, #f4f4f5);
+  /* 4.5:1 on both the panel and the surface layer. */
+  --widgo-muted: light-dark(#63636b, #a1a1aa);
+  --widgo-border: light-dark(#e4e4e7, #2f2f35);
+  /* The tinted layer: assistant bubbles, the composer field and the header. */
+  --widgo-surface: light-dark(#f4f4f5, #26262b);
+  /* The launcher sits on the host page, not the panel: in dark it stays a dark disc with a
+     hairline, so it never vanishes into a light page the way a near-white accent would. */
+  --widgo-launcher: light-dark(var(--widgo-accent), #27272a);
+  --widgo-launcher-fg: light-dark(var(--widgo-accent-fg), #fafafa);
+  /* Floating surfaces: a crisp hairline, then balanced diffuse layers. */
+  --widgo-shadow:
+    0 0 0 1px light-dark(#00000012, #ffffff1a), 0 1px 2px #0000000a, 0 6px 16px -4px #00000014,
+    0 20px 40px -12px #00000029, 0 40px 80px -32px #00000029;
+  --widgo-radius: 20px;
+  --widgo-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --widgo-width: 380px;
+  --widgo-height: min(640px, 100dvh - 32px);
+  --widgo-offset: 20px;
+  --widgo-z: 2147483000;
+  --widgo-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --widgo-composer-max: 160px;
+  /* The aura behind the composer in the glow surface. */
+  --widgo-glow: light-dark(#7aa7ff, #4f7cff);
+  /* The same value as the chat's, so the two stylesheets agree when both are loaded. */
+  --widgo-panel-bg: light-dark(
+    var(--widgo-panel-bg-light, var(--widgo-bg)),
+    var(--widgo-panel-bg-dark, var(--widgo-bg))
+  );
+  /* Shelf only: what the shelf is made of, and its main button. The tray's lip turns them dark. */
+  --widgo-sh-face: var(--widgo-panel-bg);
+  --widgo-sh-ink: var(--widgo-accent);
+  --widgo-sh-ink-fg: var(--widgo-accent-fg);
+}
+:where([data-widgo-sh]) {
+  color-scheme: light dark;
+  /* A thumbnail's side; a standing card's width. */
+  --widgo-sh-thumb: 48px;
+  --widgo-sh-bottom: calc(var(--widgo-offset) + env(safe-area-inset-bottom, 0px));
+  /* A phone on its side has its notch at one end, and either may be it. */
+  --widgo-sh-notch: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --widgo-sh-side: max(var(--widgo-offset), var(--widgo-sh-notch));
+}
+[data-widgo-sh][data-theme="light"] {
+  color-scheme: light;
+}
+[data-widgo-sh][data-theme="dark"] {
+  color-scheme: dark;
+}
+[data-variant="stack"]:where([data-widgo-sh]) {
+  --widgo-sh-thumb: 72px;
+}
+[data-variant="edge"]:where([data-widgo-sh]) {
+  --widgo-sh-thumb: 56px;
+}
+[data-variant="tray"] [data-widgo-sh-lip] {
+  --widgo-sh-face: var(--widgo-launcher);
+  --widgo-sh-ink: var(--widgo-launcher-fg);
+  --widgo-sh-ink-fg: var(--widgo-launcher);
+}
+/* The edge slides toward its own side: the sign flips for start and for RTL. */
+[data-widgo-sh][data-position="start"],
+[data-widgo-sh]:dir(rtl) {
+  --widgo-origin-x: 0%;
+  --widgo-sh-x: -1;
+}
+[data-widgo-sh][data-position="start"]:dir(rtl) {
+  --widgo-origin-x: 100%;
+  --widgo-sh-x: 1;
+}
+
+/* Explicit values, not `all: unset`, so host rules like `button{padding:20px}` lose on specificity.
+   Ahead of the layout, whose rules weigh the same and set margins and padding of their own. */
+[data-widgo-sh][data-styled="true"]
+  :where(button, a, input, ul, li, p, h2, h3, dl, dt, dd, table, th, td, img, section),
+[data-widgo-sh-keep][data-styled="true"] {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  text-decoration: none;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ---- Layout and motion (always) ---- */
+
+[data-widgo-sh],
+[data-widgo-sh] *,
+[data-widgo-sh-keep] {
+  box-sizing: border-box;
+}
+[data-widgo-sh] {
+  overflow-wrap: anywhere;
+}
+/* Focus only comes here when the control that had it is gone. */
+[data-widgo-sh]:focus,
+[data-widgo-sh] [data-widgo-sh-panel] {
+  outline: none;
+}
+/* Its words stay on one line until that is wider than what it stands in. */
+[data-widgo-sh] :where(button) {
+  flex: none;
+  max-width: 100%;
+}
+[data-widgo-sh] :where(ul, li, dl, dd, p, h2, h3) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-widgo-sh] :where(button, a),
+[data-widgo-sh-keep] {
+  position: relative;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* What a key does, it does at once. Not the ghost: Esc lets go of a drag, and it flies back. */
+[data-widgo-sh][data-keys] :not([data-widgo-sh-ghost], [data-widgo-sh-ghost] *) {
+  /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+  transition: none !important;
+}
+
+[data-widgo-sh-item] {
+  cursor: grab;
+  transition: opacity 200ms ease;
+}
+[data-widgo-sh-item][data-dragging] {
+  cursor: grabbing;
+  opacity: 0.4;
+}
+@media (pointer: coarse) {
+  /* 44px for a finger, whatever is drawn. */
+  [data-widgo-sh] :where(button, a)::after,
+  [data-widgo-sh-keep]::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+  [data-widgo-sh] button::after {
+    inset: -8px;
+  }
+  [data-widgo-sh] a::after {
+    inset: -12px 0;
+  }
+  [data-widgo-sh] ul[data-widgo-sh-thumbs] {
+    gap: 14px;
+  }
+  /* More of it over the picture, as the row would cut off what sticks out. */
+  [data-widgo-sh] [data-widgo-sh-thumb] button::after {
+    inset: -8px -8px -16px;
+    inset-inline-start: -16px;
+  }
+  /* A held finger picks the item up, so it mustn't also select its text or open a link menu. */
+  [data-widgo-sh-item] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+/* The shelf. Its entrance is a transform and nothing else is, so a landing can measure past it. */
+[data-widgo-sh] [data-widgo-sh-shelf] {
+  position: fixed;
+  z-index: var(--widgo-z);
+  display: flex;
+  align-items: center;
+  transition:
+    opacity 200ms ease,
+    transform 320ms var(--widgo-ease),
+    visibility 0s;
+}
+[data-widgo-sh][data-empty]:not([data-dragging]) [data-widgo-sh-shelf] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(calc(100% + var(--widgo-sh-bottom)));
+  transition:
+    opacity 200ms ease,
+    transform 280ms var(--widgo-ease),
+    visibility 0s 280ms;
+}
+/* Its face, apart from it: it can stretch and swell without the thumbnails. */
+[data-widgo-sh] [data-widgo-sh-plate] {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transition:
+    opacity 200ms ease,
+    transform 260ms var(--widgo-ease);
+}
+[data-widgo-sh][data-over] [data-widgo-sh-plate] {
+  transform: scale(1.03);
+}
+/* Twice the same, so one refusal after another shakes again. */
+[data-widgo-sh] [data-shake="a"] {
+  animation: widgo-sh-shake-a 360ms ease;
+}
+[data-widgo-sh] [data-shake="b"] {
+  animation: widgo-sh-shake-b 360ms ease;
+}
+@keyframes widgo-sh-shake-a {
+  20% {
+    translate: -7px;
+  }
+  45% {
+    translate: 5px;
+  }
+  70% {
+    translate: -3px;
+  }
+}
+@keyframes widgo-sh-shake-b {
+  20% {
+    translate: -7px;
+  }
+  45% {
+    translate: 5px;
+  }
+  70% {
+    translate: -3px;
+  }
+}
+
+/* The padding is room for the remove badges, which scrolling would cut off. */
+[data-widgo-sh] [data-widgo-sh-thumbs] {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  margin: -14px;
+  padding: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+[data-widgo-sh] :is([data-widgo-sh-thumb], [data-widgo-sh-slot]) {
+  position: relative;
+  flex: none;
+  display: block;
+  width: var(--widgo-sh-thumb);
+  height: var(--widgo-sh-thumb);
+}
+[data-widgo-sh] :is([data-widgo-sh-image], [data-widgo-sh-outline]) {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+/* Unseen just above its place, where the ghost lets go of it. */
+[data-widgo-sh] [data-widgo-sh-thumb][data-new] {
+  opacity: 0;
+  translate: 0 -8px;
+  transition: none;
+  pointer-events: none;
+}
+[data-widgo-sh] [data-widgo-sh-slot] {
+  transition: opacity 200ms ease;
+}
+@starting-style {
+  [data-widgo-sh] [data-widgo-sh-slot] {
+    opacity: 0;
+  }
+}
+
+[data-widgo-sh] [data-widgo-sh-remove] {
+  position: absolute;
+  top: -6px;
+  inset-inline-end: -6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+[data-widgo-sh] :is([data-widgo-sh-list], [data-widgo-sh-panel]) [data-widgo-sh-remove] {
+  width: 28px;
+  height: 28px;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-widgo-sh] [data-widgo-sh-thumb]:not(:hover) [data-widgo-sh-remove]:not(:focus-visible) {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+/* Tray and bar: cards standing on a ledge, their feet behind its lip. Between and above the cards
+   there is only the page, which stays usable. */
+:is([data-variant="tray"], [data-variant="bar"]) [data-widgo-sh-shelf] {
+  inset-inline: 0;
+  flex-direction: column;
+  pointer-events: none;
+}
+[data-widgo-sh] [data-widgo-sh-lip] {
+  position: relative;
+  z-index: 1;
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+[data-widgo-sh] :is([data-widgo-sh-lip], [data-widgo-sh-thumb]:not([data-new])) {
+  pointer-events: auto;
+}
+/* The room above is for a card that rises with its badge. */
+:is([data-variant="tray"], [data-variant="bar"]) [data-widgo-sh-thumbs] {
+  max-width: 100%;
+  margin: 0 0 -12px;
+  padding: 18px 14px 0;
+  overflow: auto hidden;
+}
+/* Turned around the picture's middle, which is where a ghost lands. */
+:is([data-variant="tray"], [data-variant="bar"]) :is([data-widgo-sh-thumb], [data-widgo-sh-slot]) {
+  height: calc(var(--widgo-sh-thumb) * 1.3);
+  transform: rotate(var(--lean));
+  transform-origin: 50% calc(var(--widgo-sh-thumb) / 2);
+}
+:is([data-variant="tray"], [data-variant="bar"]) [data-widgo-sh-thumb] {
+  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+:is([data-variant="tray"], [data-variant="bar"]) [data-widgo-sh-thumb]:has(:focus-visible) {
+  transform: translateY(-5px);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is([data-variant="tray"], [data-variant="bar"]) [data-widgo-sh-thumb]:hover {
+    transform: translateY(-5px);
+  }
+}
+/* The pointer is on a card when it lands: it settles before it lifts. Only where the transition
+   names what it moves, or the delay would hold back everything else too. */
+[data-widgo-sh][data-lingering] [data-widgo-sh-remove],
+:is([data-variant="tray"], [data-variant="bar"])[data-lingering] [data-widgo-sh-thumb] {
+  transition-delay: 170ms;
+}
+:is([data-variant="tray"], [data-variant="bar"]) [data-widgo-sh-thumb] [data-widgo-sh-image] {
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* Tray and zone: bottom centre. Centred with margins, to keep the transform free. */
+:is([data-variant="tray"], [data-variant="zone"]) [data-widgo-sh-shelf] {
+  inset-inline: 0;
+  bottom: var(--widgo-sh-bottom);
+  width: fit-content;
+  margin-inline: auto;
+}
+/* Tray: a floating ledge. */
+[data-variant="tray"] [data-widgo-sh-shelf] {
+  min-width: min(280px, 100% - var(--widgo-sh-side) * 2);
+  max-width: calc(100% - var(--widgo-sh-side) * 2);
+}
+/* No width of its own, so a long title is cut short instead of stretching the shelf. Two lines of
+   it are as high as the button beside it. */
+[data-variant="tray"] [data-widgo-sh-count] {
+  flex: 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 5em;
+  overflow: hidden;
+  line-height: 18px;
+}
+
+/* Bar: the whole bottom edge. */
+[data-variant="bar"] [data-widgo-sh-shelf] {
+  bottom: 0;
+}
+[data-variant="bar"][data-dragging] [data-widgo-sh-shelf] {
+  transform: translateY(-8px);
+}
+[data-variant="bar"] [data-widgo-sh-lip] {
+  padding-inline: max(var(--widgo-sh-side), (100% - 1120px) / 2);
+}
+/* Longer than the bar, so lifting it doesn't show the page underneath. */
+[data-variant="bar"] [data-widgo-sh-plate] {
+  bottom: -24px;
+}
+/* Where Compare doesn't fit beside it, that takes the next line for itself. */
+[data-variant="bar"] [data-widgo-sh-text] {
+  flex: 999 1 auto;
+  display: grid;
+  align-content: center;
+  min-width: 7em;
+  min-height: 40px;
+}
+[data-variant="bar"] [data-widgo-sh-compare] {
+  flex-grow: 1;
+}
+[data-widgo-sh] :is([data-widgo-sh-text] [data-widgo-sh-count], [data-widgo-sh-ghost-title]) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 639px) {
+  [data-variant="bar"]:not([data-dragging]) [data-widgo-sh-hint],
+  [data-variant="bar"][data-dragging] [data-widgo-sh-clear] {
+    display: none;
+  }
+}
+
+/* Stack: a pile in the corner, the newest on top. */
+[data-variant="stack"] [data-widgo-sh-shelf] {
+  inset-inline-end: calc(var(--widgo-sh-side) + 8px);
+  bottom: var(--widgo-sh-bottom);
+}
+[data-variant="stack"][data-position="start"] [data-widgo-sh-shelf] {
+  inset-inline: calc(var(--widgo-sh-side) + 8px) auto;
+}
+[data-widgo-sh] [data-widgo-sh-pile] {
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  transform-origin: var(--widgo-origin-x, 100%) 100%;
+  /* It is moved every frame; this evens out a jumpy pointer, and lets go softly. */
+  transition:
+    translate 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    scale 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* Something to aim for from across the screen, while there is something to drop. */
+[data-widgo-sh] [data-widgo-sh-pile] [data-widgo-sh-plate] {
+  inset: -14px;
+}
+[data-widgo-sh]:not([data-dragging]) [data-widgo-sh-pile] [data-widgo-sh-plate] {
+  opacity: 0;
+}
+[data-widgo-sh] [data-widgo-sh-fan] {
+  position: relative;
+  width: var(--widgo-sh-thumb);
+  height: var(--widgo-sh-thumb);
+}
+[data-widgo-sh] [data-widgo-sh-fan] > * {
+  position: absolute;
+  inset: 0;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* --near runs from 0 to 1 as an item comes closer. */
+[data-widgo-sh] [data-widgo-sh-fan] > :nth-last-child(2) {
+  transform: translate(calc(-6px - 10px * var(--near, 0)), -3px)
+    rotate(calc(-9deg - 7deg * var(--near, 0)));
+}
+[data-widgo-sh] [data-widgo-sh-fan] > :nth-last-child(3) {
+  transform: translate(calc(6px + 10px * var(--near, 0)), -5px)
+    rotate(calc(8deg + 7deg * var(--near, 0)));
+}
+
+/* Zone: a count, and while something is dragged an upload area to drop it on. */
+[data-variant="zone"][data-dragging] [data-widgo-sh-shelf] {
+  visibility: hidden;
+  opacity: 0;
+}
+[data-variant="zone"][data-widgo-sh]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: var(--widgo-z);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+[data-variant="zone"][data-dragging][data-widgo-sh]::before {
+  opacity: 1;
+}
+[data-widgo-sh] [data-widgo-sh-drop] {
+  position: fixed;
+  inset-inline: var(--widgo-sh-side);
+  bottom: var(--widgo-sh-bottom);
+  z-index: var(--widgo-z);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  max-width: 760px;
+  /* Much of a phone, and still less than half of one on its side. */
+  min-height: clamp(120px, 34dvh, 200px);
+  margin-inline: auto;
+  padding: 12px 24px;
+  text-align: center;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(calc(100% + var(--widgo-sh-bottom)));
+  transition:
+    opacity 200ms ease,
+    transform 280ms var(--widgo-ease),
+    visibility 0s 280ms;
+}
+[data-widgo-sh][data-dragging] [data-widgo-sh-drop] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 200ms ease,
+    transform 320ms var(--widgo-ease);
+}
+/* Whole dashes on every side: the straight part of one is a multiple of dash and gap, and a corner
+   is three of them. */
+[data-widgo-sh] [data-widgo-sh-outline] {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: calc(41.5px + round(down, 100% - 41.5px, 10.472px));
+  height: calc(41.5px + round(down, 100% - 41.5px, 10.472px));
+  margin: auto;
+  padding: 0.75px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4.472;
+  stroke-dashoffset: 3;
+}
+[data-widgo-sh] [data-widgo-sh-outline] + svg {
+  margin-bottom: 8px;
+}
+[data-widgo-sh][data-over]:not([data-full]) [data-widgo-sh-drop] [data-widgo-sh-outline] + svg {
+  transform: translateY(-4px);
+}
+
+/* The pill and the tab give a little as the ghost goes in. */
+[data-widgo-sh] :is([data-widgo-sh-pill], [data-widgo-sh-tab]) {
+  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-widgo-sh][data-landing] :is([data-widgo-sh-pill], [data-widgo-sh-tab]) {
+  transform: scale(0.94);
+  transition-delay: 160ms;
+}
+
+/* Edge: a tab on the side, and the column behind it. */
+[data-variant="edge"] [data-widgo-sh-shelf] {
+  /* The notch with a sign: to the right it is above zero, to the left below. */
+  --widgo-sh-past: calc(var(--widgo-sh-notch) * var(--widgo-sh-x, 1));
+  inset-block: 0;
+  inset-inline-end: 0;
+  height: fit-content;
+  margin-block: auto;
+  /* Beside the tab the shelf is only empty space over the page. */
+  pointer-events: none;
+}
+[data-variant="edge"][data-position="start"] [data-widgo-sh-shelf] {
+  inset-inline: 0 auto;
+  flex-direction: row-reverse;
+}
+/* Empty it only fades: the tab stays where a flight will end. */
+[data-variant="edge"][data-widgo-sh] [data-widgo-sh-shelf]:not([data-out]) {
+  transform: translateX(calc((100% - 36px - var(--widgo-sh-notch)) * var(--widgo-sh-x, 1)));
+}
+/* It reaches past a notch, under the column once that is out. */
+[data-widgo-sh] [data-widgo-sh-tab] {
+  width: calc(36px + var(--widgo-sh-notch));
+  min-height: 56px;
+  margin: 0 min(0px, var(--widgo-sh-past) * -1) 0 min(0px, var(--widgo-sh-past));
+  padding: 0 max(0px, var(--widgo-sh-past)) 0 max(0px, var(--widgo-sh-past) * -1);
+  pointer-events: auto;
+}
+[data-widgo-sh] [data-widgo-sh-column] {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-height: calc(100dvh - var(--widgo-sh-bottom) * 2);
+  pointer-events: auto;
+}
+[data-widgo-sh] [data-widgo-sh-column] [data-widgo-sh-thumbs] {
+  flex-direction: column;
+  margin-bottom: -6px;
+  padding-bottom: 6px;
+}
+[data-widgo-sh] [data-widgo-sh-shelf]:not([data-out]) [data-widgo-sh-column] {
+  visibility: hidden;
+  transition: visibility 0s 320ms;
+}
+
+/* The list of the pile and the pill: it grows out of the one that was pressed. */
+[data-widgo-sh] [data-widgo-sh-list] {
+  position: absolute;
+  bottom: calc(100% + 16px);
+  inset-inline-end: 0;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: min(300px, 100vw - var(--widgo-sh-side) * 2);
+  max-height: min(440px, 100dvh - var(--widgo-sh-bottom) - 160px);
+  transform-origin: var(--widgo-origin-x, 100%) 100%;
+  transition:
+    opacity 200ms ease,
+    transform 260ms var(--widgo-ease),
+    visibility 0s;
+}
+[data-widgo-sh][data-position="start"] [data-widgo-sh-list] {
+  inset-inline: 0 auto;
+}
+[data-variant="zone"][data-widgo-sh] [data-widgo-sh-list] {
+  inset-inline: 50% auto;
+  max-height: min(440px, 100dvh - var(--widgo-sh-bottom) - 80px);
+  margin-inline-start: calc(min(300px, 100vw - var(--widgo-sh-side) * 2) / -2);
+  transform-origin: 50% 100%;
+}
+/* A phone on its side has no room above the pile. */
+@media (max-height: 479px) and (min-width: 480px) {
+  [data-variant="stack"][data-widgo-sh] [data-widgo-sh-list] {
+    inset-inline: auto calc(100% + 24px);
+    bottom: 0;
+    max-height: calc(100dvh - var(--widgo-sh-bottom) * 2);
+  }
+  [data-variant="stack"][data-widgo-sh][data-position="start"] [data-widgo-sh-list] {
+    inset-inline: calc(100% + 24px) auto;
+  }
+}
+[data-widgo-sh] [data-widgo-sh-shelf]:not([data-out]) [data-widgo-sh-list] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(12px) scale(0.94);
+  transition:
+    opacity 160ms ease,
+    transform 200ms var(--widgo-ease),
+    visibility 0s 200ms;
+}
+[data-widgo-sh] [data-widgo-sh-list] li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+[data-widgo-sh] [data-widgo-sh-list] [data-widgo-sh-image] {
+  width: 44px;
+  height: 44px;
+}
+[data-widgo-sh] [data-widgo-sh-title] {
+  flex: 1;
+  display: block;
+  min-width: 0;
+}
+[data-widgo-sh] [data-widgo-sh-list] [data-widgo-sh-remove] {
+  position: relative;
+  inset: auto;
+}
+
+/* The ghost: placed by script, by its centre. */
+[data-widgo-sh] [data-widgo-sh-ghost] {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: calc(var(--widgo-z) + 1);
+  width: 132px;
+  height: 132px;
+  margin: -66px;
+  pointer-events: none;
+  will-change: transform;
+}
+[data-widgo-sh] [data-widgo-sh-ghost][data-phase="land"] {
+  transition:
+    transform 220ms cubic-bezier(0.3, 0.7, 0.4, 1),
+    opacity 80ms linear 140ms;
+}
+[data-widgo-sh] [data-widgo-sh-ghost][data-phase="back"] {
+  transition:
+    transform 200ms var(--widgo-ease),
+    opacity 100ms linear 100ms;
+}
+[data-widgo-sh] [data-widgo-sh-ghost] > * {
+  transition: opacity 120ms ease;
+}
+@starting-style {
+  [data-widgo-sh] [data-widgo-sh-ghost] > * {
+    opacity: 0;
+  }
+}
+/* The card it becomes on a ledge, down to the lip, so the picture doesn't change on landing. */
+:is([data-variant="tray"], [data-variant="bar"]) [data-widgo-sh-ghost]::before {
+  content: "";
+  position: absolute;
+  inset: -9px -9px -41px;
+  z-index: -1;
+  opacity: 0;
+}
+/* Keyframes, because the first transition to end on the ghost ends the flight. */
+[data-widgo-sh] [data-widgo-sh-ghost][data-phase="land"]::before {
+  opacity: 1;
+  animation: widgo-sh-mat 100ms ease-out 120ms backwards;
+}
+@keyframes widgo-sh-mat {
+  from {
+    opacity: 0;
+  }
+}
+[data-widgo-sh] [data-widgo-sh-ghost-title] {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  width: max-content;
+  max-width: 200px;
+  transform: translateX(-50%);
+}
+
+/* The compare view: a <dialog> with its UA margin, sizes and border undone. */
+[data-widgo-sh] [data-widgo-sh-panel] {
+  position: fixed;
+  inset: 0;
+  z-index: var(--widgo-z);
+  display: flex;
+  flex-direction: column;
+  width: fit-content;
+  min-width: min(440px, 100vw - 32px);
+  max-width: min(1560px, 100vw - 32px);
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: inherit;
+  transition:
+    opacity 120ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 280ms var(--widgo-ease),
+    visibility 0s;
+}
+/* Closed and closing: unseen but laid out, so the exit can transition. It shrinks towards the
+   shelf, whose place the script sets as the origin. */
+[data-widgo-sh] [data-widgo-sh-panel]:is(:not([open]), [data-state="closed"]) {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.7);
+}
+[data-widgo-sh] [data-widgo-sh-panel][data-state="closed"] {
+  transition:
+    opacity 160ms ease,
+    transform 200ms var(--widgo-ease),
+    visibility 0s 200ms;
+}
+/* Small screens: the chat's bottom sheet. */
+[data-widgo-sh][data-fullscreen] [data-widgo-sh-panel] {
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  /* The page shows above it, but a phone on its side has no height to spare. */
+  max-height: max(88dvh, min(440px, 100dvh - 8px));
+  margin: 0;
+}
+[data-widgo-sh][data-fullscreen] [data-widgo-sh-panel]:is(:not([open]), [data-state="closed"]) {
+  opacity: 1;
+  transform: translateY(100%);
+}
+[data-widgo-sh] [data-widgo-sheet-handle] {
+  position: absolute;
+  top: 8px;
+  inset-inline: 0;
+  width: 36px;
+  height: 4px;
+  margin: 0 auto;
+}
+/* However many lines its buttons take, the one that closes keeps to the corner. */
+[data-widgo-sh] [data-widgo-sh-header] {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-inline-end: 58px;
+}
+[data-widgo-sh] [data-widgo-sh-heading] {
+  flex: 1 0 auto;
+  display: grid;
+  align-content: center;
+  max-width: 100%;
+  min-height: 36px;
+}
+[data-widgo-sh] [data-widgo-sh-close] {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 14px;
+}
+[data-widgo-sh][data-fullscreen] [data-widgo-sh-close] {
+  top: 22px;
+}
+@media (max-width: 479px) {
+  [data-widgo-sh] [data-widgo-sh-header] {
+    padding-inline-end: 14px;
+  }
+  [data-widgo-sh] [data-widgo-sh-heading] {
+    flex: 0 0 calc(100% - 44px);
+  }
+  [data-widgo-sh] [data-widgo-sh-only] {
+    flex: 1 0 auto;
+  }
+}
+[data-widgo-sh] [data-widgo-sh-link] {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+[data-widgo-sh] :is([data-widgo-sh-cards], [data-widgo-sh-scroll], [data-widgo-sh-list] ul) {
+  flex: auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* Cards: every card takes all of the list's rows, so a long title moves them together. */
+[data-widgo-sh] [data-widgo-sh-cards] {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(172px, 240px);
+  grid-template-rows: repeat(var(--rows), auto);
+  column-gap: 12px;
+}
+[data-widgo-sh][data-fullscreen] [data-widgo-sh-cards] {
+  grid-auto-columns: minmax(156px, 1fr);
+}
+[data-widgo-sh] :is([data-widgo-sh-card], [data-widgo-sh-more]) {
+  position: relative;
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
+[data-widgo-sh] [data-widgo-sh-card] [data-widgo-sh-image] {
+  height: auto;
+  max-height: 40dvh;
+  aspect-ratio: 1;
+}
+[data-widgo-sh] [data-widgo-sh-card] dl {
+  display: contents;
+}
+[data-widgo-sh] [data-widgo-sh-card] [data-widgo-sh-remove] {
+  top: 14px;
+  inset-inline-end: 14px;
+}
+[data-widgo-sh] [data-widgo-sh-add] {
+  grid-row: 1 / -1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+/* Table: the field names stay while the items scroll by. On a phone the columns are narrow enough
+   for a third item to show at the edge, so it's plain that there is more. */
+[data-widgo-sh] [data-widgo-sh-table] {
+  border-spacing: 0;
+  width: 100%;
+}
+[data-widgo-sh] [data-widgo-sh-table] :is(td, th) {
+  position: relative;
+  min-width: clamp(120px, 20vw, 148px);
+  vertical-align: top;
+  text-align: start;
+}
+[data-widgo-sh] [data-widgo-sh-table] tr > :first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  min-width: 96px;
+}
+[data-widgo-sh] [data-widgo-sh-table] [data-widgo-sh-image] {
+  width: 88px;
+  height: 88px;
+}
+[data-widgo-sh] [data-widgo-sh-table] [data-widgo-sh-title] {
+  max-width: 200px;
+}
+/* On its picture's corner: at the end of a wide column it would sit by the next item. */
+[data-widgo-sh] [data-widgo-sh-table] [data-widgo-sh-remove] {
+  top: 6px;
+  inset-inline: 66px auto;
+}
+
+[data-widgo-sh] [data-widgo-sr],
+[data-widgo-sh-keep] [data-widgo-sr] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Visual (styled only) ---- */
+
+[data-widgo-sh][data-styled="true"],
+[data-widgo-sh-keep][data-styled="true"] {
+  font: 400 14px / 20px var(--widgo-font);
+  color: var(--widgo-fg);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-styled="true"]
+  :is(
+    [data-widgo-sh-plate],
+    [data-widgo-sh-pill],
+    [data-widgo-sh-tab],
+    [data-widgo-sh-outline],
+    [data-widgo-sh-panel]
+  ) {
+  background: var(--widgo-sh-face);
+  box-shadow: var(--widgo-shadow);
+}
+
+[data-styled="true"] :is([data-widgo-sh-image], [data-widgo-sh-slot]) {
+  border-radius: 22%;
+}
+[data-styled="true"] [data-widgo-sh-image] {
+  font-weight: 600;
+  color: var(--widgo-fg);
+  background: var(--widgo-surface);
+}
+[data-styled="true"] [data-widgo-sh-slot] {
+  border: 1.5px dashed color-mix(in srgb, var(--widgo-sh-ink) 34%, transparent);
+  /* The page may be any colour behind it. */
+  background: color-mix(in srgb, var(--widgo-sh-face) 60%, transparent);
+}
+[data-styled="true"] [data-widgo-sh-slot][data-gap] {
+  border: 1.5px solid var(--widgo-sh-ink);
+  background: color-mix(in srgb, var(--widgo-sh-ink) 14%, transparent);
+}
+[data-styled="true"] [data-widgo-sh-remove] {
+  border-radius: 50%;
+  color: var(--widgo-sh-ink-fg);
+  background: var(--widgo-sh-ink);
+  box-shadow: 0 0 0 2px var(--widgo-sh-face);
+  transition:
+    opacity 120ms ease,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-styled="true"] [data-widgo-sh-count] {
+  font-weight: 600;
+}
+
+/* Every button with words. */
+[data-styled="true"]
+  :is(
+    [data-widgo-sh-compare],
+    [data-widgo-sh-clear],
+    [data-widgo-sh-copy],
+    [data-widgo-sh-only],
+    [data-widgo-sh-keep-shared]
+  ),
+[data-widgo-sh-keep][data-styled="true"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 150ms ease,
+    color 150ms ease;
+}
+[data-styled="true"] :is([data-widgo-sh-compare], [data-widgo-sh-keep-shared]) {
+  color: var(--widgo-sh-ink-fg);
+  background: var(--widgo-sh-ink);
+}
+[data-styled="true"] [data-widgo-sh-compare][aria-disabled] {
+  cursor: default;
+  color: color-mix(in srgb, var(--widgo-sh-ink) 60%, transparent);
+  background: color-mix(in srgb, var(--widgo-sh-ink) 14%, transparent);
+}
+/* A key press is no push: it leaves :focus-visible on. */
+[data-widgo-sh][data-styled="true"] button:active:not([aria-disabled], :focus-visible),
+[data-widgo-sh-keep][data-styled="true"]:active:not(:focus-visible) {
+  transform: scale(0.97);
+}
+[data-widgo-sh-keep][data-styled="true"]:focus-visible {
+  transition: none;
+}
+[data-styled="true"] [data-widgo-sh-only],
+[data-widgo-sh-keep][data-styled="true"] {
+  background: var(--widgo-panel-bg);
+  box-shadow: inset 0 0 0 1px var(--widgo-border);
+}
+[data-styled="true"] [data-widgo-sh-only][aria-pressed="true"],
+[data-widgo-sh-keep][data-styled="true"][aria-pressed="true"] {
+  color: var(--widgo-accent-fg);
+  background: var(--widgo-accent);
+  box-shadow: none;
+}
+[data-widgo-sh-keep][data-styled="true"][aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+/* A mat in the page's own shade around the picture: it is a print standing there. */
+[data-styled="true"]:is([data-variant="tray"], [data-variant="bar"])
+  :is([data-widgo-sh-thumb], [data-widgo-sh-slot]) {
+  padding: 3px;
+  border-radius: 10px;
+}
+[data-styled="true"]:is([data-variant="tray"], [data-variant="bar"]) [data-widgo-sh-thumb] {
+  background: var(--widgo-bg);
+  box-shadow:
+    0 0 0 1px light-dark(#0000001a, #ffffff24),
+    0 4px 12px -2px #00000033;
+}
+[data-styled="true"]:is([data-variant="tray"], [data-variant="bar"])
+  [data-widgo-sh-thumb]
+  [data-widgo-sh-image] {
+  border-radius: 7px;
+}
+[data-styled="true"]:is([data-variant="tray"], [data-variant="bar"]) [data-widgo-sh-ghost]::before {
+  border-radius: 31px 31px 0 0;
+  background: var(--widgo-bg);
+}
+[data-styled="true"][data-variant="tray"] [data-widgo-sh-lip] {
+  padding: 8px;
+  padding-inline-start: 16px;
+  color: var(--widgo-launcher-fg);
+}
+[data-styled="true"][data-variant="tray"] [data-widgo-sh-plate] {
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 1px light-dark(#0000001a, #ffffff24),
+    inset 0 1px 0 #ffffff24,
+    0 -3px 8px -2px #00000040,
+    0 12px 32px -8px #00000059;
+}
+
+[data-styled="true"][data-variant="bar"] [data-widgo-sh-lip] {
+  padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+[data-styled="true"]
+  :is(
+    [data-widgo-sh-hint],
+    [data-widgo-sh-clear],
+    [data-widgo-sh-none],
+    [data-widgo-sh-add],
+    [data-widgo-sh-card] dt,
+    [data-widgo-sh-table] tbody th,
+    [data-same] dd,
+    [data-same] td
+  ) {
+  color: var(--widgo-muted);
+}
+[data-styled="true"] :is([data-widgo-sh-hint], [data-widgo-sh-add], [data-widgo-sh-room]) {
+  font-size: 13px;
+  font-weight: 400;
+}
+[data-styled="true"] [data-widgo-sh-clear] {
+  padding-inline: 4px;
+}
+
+[data-styled="true"] [data-widgo-sh-fan] > * {
+  border-radius: 22%;
+  background: var(--widgo-sh-face);
+  box-shadow:
+    0 0 0 2px var(--widgo-sh-face),
+    var(--widgo-shadow);
+}
+[data-styled="true"] :is([data-widgo-sh-pile] [data-widgo-sh-count], [data-widgo-sh-ghost-title]) {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--widgo-sh-face);
+  box-shadow: var(--widgo-shadow);
+}
+[data-styled="true"] [data-widgo-sh-pile] [data-widgo-sh-plate] {
+  border-radius: 26px;
+}
+[data-styled="true"] [data-widgo-sh-pill] {
+  padding: 10px 18px;
+  border-radius: 999px;
+}
+
+[data-widgo-sh][data-styled="true"][data-variant="zone"]::before {
+  /* The page fades instead of darkening, or the grey would look white on it. */
+  background: color-mix(in srgb, var(--widgo-bg) 50%, transparent);
+}
+[data-styled="true"] [data-widgo-sh-drop] {
+  font-size: 15px;
+  font-weight: 500;
+}
+[data-styled="true"][data-full] [data-widgo-sh-drop],
+[data-styled="true"] [data-widgo-sh-drop] :is(svg, [data-widgo-sh-room]) {
+  color: var(--widgo-muted);
+}
+[data-styled="true"] [data-widgo-sh-drop] svg {
+  transition:
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 180ms ease,
+    color 180ms ease;
+}
+[data-styled="true"] [data-widgo-sh-drop] [data-widgo-sh-outline] {
+  --widgo-sh-face: var(--widgo-surface);
+  border-radius: 20.75px;
+  /* 3:1 against the grey. */
+  color: color-mix(in srgb, var(--widgo-fg) 50%, var(--widgo-surface));
+  box-shadow: 0 12px 32px -8px #00000033;
+}
+[data-styled="true"][data-over]:not([data-full]) [data-widgo-sh-drop] [data-widgo-sh-outline] {
+  --widgo-sh-face: color-mix(in srgb, var(--widgo-fg) 7%, var(--widgo-surface));
+  color: var(--widgo-muted);
+}
+[data-styled="true"][data-full] [data-widgo-sh-outline] + svg {
+  color: color-mix(in srgb, currentColor 50%, transparent);
+}
+
+/* One outline around the tab and its column: a shadow each would cross where they meet. */
+[data-styled="true"][data-variant="edge"] [data-widgo-sh-shelf] {
+  filter: drop-shadow(0 0 0.5px light-dark(#00000080, #ffffff80)) drop-shadow(0 6px 16px #0000002e);
+}
+[data-styled="true"] [data-widgo-sh-column] {
+  gap: 14px;
+  padding: 14px max(14px, 14px + var(--widgo-sh-past)) 14px max(14px, 14px - var(--widgo-sh-past));
+}
+[data-styled="true"] [data-widgo-sh-column] [data-widgo-sh-compare] {
+  padding-inline: 12px;
+  font-size: 12px;
+}
+
+[data-styled="true"] [data-widgo-sh-list] {
+  gap: 8px;
+  padding: 8px;
+}
+[data-styled="true"] [data-widgo-sh-list] [data-widgo-sh-plate] {
+  border-radius: 20px;
+}
+[data-styled="true"] [data-widgo-sh-list] li {
+  padding: 6px;
+}
+[data-styled="true"] [data-widgo-sh-list] [data-widgo-sh-remove],
+[data-styled="true"] :is([data-widgo-sh-close], [data-widgo-sh-copy]) {
+  color: var(--widgo-muted);
+  background: none;
+  box-shadow: none;
+}
+
+[data-styled="true"] [data-widgo-sh-ghost] [data-widgo-sh-image] {
+  font-size: 44px;
+  box-shadow:
+    0 0 0 1px light-dark(#0000001a, #ffffff24),
+    0 24px 48px -12px #00000059;
+}
+
+[data-styled="true"] [data-widgo-sh-panel] {
+  border-radius: var(--widgo-radius);
+}
+[data-styled="true"][data-fullscreen] [data-widgo-sh-panel] {
+  padding: 0 var(--widgo-sh-notch) env(safe-area-inset-bottom, 0px);
+  border-radius: 20px 20px 0 0;
+}
+[data-styled="true"] [data-widgo-sh-panel]::backdrop {
+  background: #00000059;
+}
+[data-widgo-sh][data-styled="true"] [data-widgo-sheet-handle] {
+  border-radius: 999px;
+  background: var(--widgo-border);
+}
+[data-styled="true"] [data-widgo-sh-header] {
+  padding-block: 14px;
+  padding-inline-start: 20px;
+}
+[data-styled="true"][data-fullscreen] [data-widgo-sh-header] {
+  padding-top: 22px;
+}
+[data-styled="true"] [data-widgo-sh-heading] {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.015em;
+}
+[data-styled="true"] [data-widgo-sh-close] {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+[data-styled="true"] [data-widgo-sh-link] {
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  background: var(--widgo-surface);
+}
+[data-styled="true"] [data-widgo-sh-none] {
+  padding: 32px 20px 56px;
+  text-align: center;
+}
+
+[data-styled="true"] :is([data-widgo-sh-cards], [data-widgo-sh-scroll]) {
+  padding: 2px 20px 20px;
+}
+[data-styled="true"] [data-widgo-sh-card] {
+  padding: 8px;
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1px var(--widgo-border);
+}
+[data-styled="true"] [data-widgo-sh-card] [data-widgo-sh-image] {
+  border-radius: 12px;
+  font-size: 44px;
+}
+[data-styled="true"]
+  :is(
+    [data-widgo-sh-ghost-title],
+    [data-widgo-sh-card] [data-widgo-sh-remove],
+    [data-widgo-sh-table] [data-widgo-sh-remove]
+  ) {
+  color: var(--widgo-fg);
+  background: var(--widgo-panel-bg);
+  box-shadow:
+    0 0 0 1px light-dark(#0000001a, #ffffff24),
+    0 4px 12px -2px #00000033;
+}
+[data-styled="true"] [data-widgo-sh-card] h3 {
+  padding: 12px 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+[data-styled="true"] [data-widgo-sh-card] dl div {
+  padding: 8px;
+  border-top: 1px solid var(--widgo-border);
+}
+[data-styled="true"] :is([data-widgo-sh-card] dt, [data-widgo-sh-table] tbody th) {
+  font-size: 12px;
+}
+/* What differs stands out by itself, since what doesn't steps back. */
+[data-styled="true"] [data-widgo-sh-panel] [data-differs] :is(dd, td) {
+  font-weight: 600;
+}
+[data-styled="true"] [data-widgo-sh-add] {
+  border: 1.5px dashed color-mix(in srgb, var(--widgo-sh-ink) 34%, transparent);
+  border-radius: 18px;
+  font-weight: 600;
+}
+[data-styled="true"] [data-widgo-sh-table] :is(td, th) {
+  padding: 12px 0;
+  padding-inline-end: 16px;
+  border-bottom: 1px solid var(--widgo-border);
+}
+[data-styled="true"] [data-widgo-sh-table] tr > :first-child {
+  background: var(--widgo-panel-bg);
+}
+[data-styled="true"] [data-widgo-sh-table] tbody tr:last-child > * {
+  border-bottom: 0;
+}
+[data-styled="true"] [data-widgo-sh-table] [data-widgo-sh-title] {
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+/* Glow: the chat's aura without its colour, since the shelf keeps to greys. */
+[data-styled="true"][data-surface="glow"]
+  :is([data-widgo-sh-plate], [data-widgo-sh-pill], [data-widgo-sh-panel], [data-widgo-sh-outline]) {
+  box-shadow:
+    var(--widgo-shadow),
+    0 0 44px -6px color-mix(in srgb, var(--widgo-fg) 42%, transparent);
+}
+[data-styled="true"][data-surface="glow"][data-variant="edge"] [data-widgo-sh-shelf] {
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--widgo-fg) 42%, transparent));
+}
+[data-styled="true"] :is([data-widgo-sh-tab], [data-widgo-sh-column] [data-widgo-sh-plate]) {
+  border-start-start-radius: 16px;
+  border-end-start-radius: 16px;
+  box-shadow: none;
+}
+[data-styled="true"][data-position="start"]
+  :is([data-widgo-sh-tab], [data-widgo-sh-column] [data-widgo-sh-plate]) {
+  border-radius: 0;
+  border-start-end-radius: 16px;
+  border-end-end-radius: 16px;
+}
+/* Frosted: translucent over a blurred host page, with a glassy hairline; solid without the blur. */
+@supports (backdrop-filter: blur(1px)) {
+  [data-styled="true"][data-surface="frosted"]
+    :is(
+      [data-widgo-sh-plate],
+      [data-widgo-sh-pill],
+      [data-widgo-sh-tab],
+      [data-widgo-sh-panel],
+      [data-widgo-sh-outline]
+    ) {
+    background: color-mix(in srgb, var(--widgo-sh-face) 72%, transparent);
+    backdrop-filter: blur(30px) saturate(1.8);
+  }
+  /* A filter around it would be all that the glass can blur, so each piece has its own hairline. */
+  [data-styled="true"][data-surface="frosted"][data-variant="edge"] [data-widgo-sh-shelf] {
+    filter: none;
+  }
+  [data-styled="true"][data-surface="frosted"][data-variant="edge"]
+    :is([data-widgo-sh-tab], [data-widgo-sh-column] [data-widgo-sh-plate]) {
+    box-shadow: 0 0 0 1px light-dark(#0000001a, #ffffff24);
+  }
+}
+
+@media (pointer: coarse) {
+  /* iOS zooms into a field with smaller text. */
+  [data-styled="true"] [data-widgo-sh-link] {
+    font-size: 16px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-styled="true"]
+    :is(
+      [data-widgo-sh-close],
+      [data-widgo-sh-copy],
+      [data-widgo-sh-add],
+      [data-widgo-sh-list] [data-widgo-sh-remove]
+    ):hover {
+    color: var(--widgo-fg);
+    background: color-mix(in srgb, var(--widgo-fg) 6%, transparent);
+  }
+  [data-styled="true"] [data-widgo-sh-clear]:hover {
+    color: var(--widgo-fg);
+  }
+  [data-styled="true"] a[data-widgo-sh-title]:hover {
+    text-decoration: underline;
+  }
+  [data-styled="true"] [data-widgo-sh-only][aria-pressed="false"]:hover,
+  [data-widgo-sh-keep][data-styled="true"][aria-pressed="false"]:hover {
+    background: var(--widgo-surface);
+  }
+}
+
+/* Not the dialog itself, which takes focus when a link opens it. */
+[data-widgo-sh][data-styled="true"] :focus-visible:not([data-widgo-sh-panel]),
+[data-widgo-sh-keep][data-styled="true"]:focus-visible {
+  outline: 2px solid var(--widgo-sh-ink);
+  outline-offset: 2px;
+}
+
+/* ---- Media ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  /* Only opacity moves. !important so state rules of any specificity can't reintroduce motion. */
+  [data-widgo-sh]
+    :is(
+      [data-widgo-sh-plate],
+      [data-widgo-sh-drop],
+      [data-widgo-sh-drop] svg,
+      [data-widgo-sh-list],
+      [data-widgo-sh-panel],
+      button
+    ),
+  [data-widgo-sh]:not([data-variant="edge"]) [data-widgo-sh-shelf],
+  [data-widgo-sh-keep] {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    transform: none !important;
+  }
+  /* A lean is a place, not a movement. */
+  :is([data-variant="tray"], [data-variant="bar"]) [data-widgo-sh-thumb] {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    transform: rotate(var(--lean)) !important;
+  }
+  [data-widgo-sh] [data-widgo-sh-shelf] {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    animation: none !important;
+  }
+  /* The ghost fades out where it was let go: it becomes no card there. */
+  [data-widgo-sh] [data-widgo-sh-ghost]::before {
+    display: none;
+  }
+  /* The edge has to be somewhere else when it's out; it gets there at once. */
+  [data-variant="edge"] [data-widgo-sh-shelf],
+  [data-widgo-sh] [data-widgo-sh-thumb] {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    transition: opacity 200ms ease !important;
+  }
+  /* The sheet can't slide, so a closed one fades out instead. */
+  [data-widgo-sh] [data-widgo-sh-panel]:is(:not([open]), [data-state="closed"]) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the slide rule */
+    opacity: 0 !important;
+  }
+}
+
+@media print {
+  [data-widgo-sh],
+  [data-widgo-sh-keep] {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-widgo-sh] :is([data-widgo-sh-plate], [data-widgo-sh-panel], [data-widgo-sh-image], button),
+  [data-widgo-sh-keep] {
+    border: 1px solid CanvasText;
+  }
+  /* An svg would keep its own colours. */
+  [data-widgo-sh] [data-widgo-sh-outline] {
+    forced-color-adjust: auto;
+  }
+  [data-widgo-sh] [data-widgo-sh-only][aria-pressed="true"],
+  [data-widgo-sh] [data-widgo-sh-slot][data-gap],
+  [data-widgo-sh-keep][aria-pressed="true"] {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+  }
+}

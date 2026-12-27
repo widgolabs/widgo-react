@@ -67,6 +67,14 @@ export default defineConfig({
         replacement: resolve(import.meta.dirname, "../src/away.css"),
       },
       {
+        find: /^@widgo\/react\/shelf$/,
+        replacement: resolve(import.meta.dirname, "../src/shelf/index.tsx"),
+      },
+      {
+        find: /^@widgo\/react\/shelf\.css$/,
+        replacement: resolve(import.meta.dirname, "../src/shelf.css"),
+      },
+      {
         find: /^@widgo\/react\/styles\.css$/,
         replacement: resolve(import.meta.dirname, "../src/styles.css"),
       },
@@ -88,6 +96,7 @@ export default defineConfig({
         permission: resolve(import.meta.dirname, "permission.html"),
         away: resolve(import.meta.dirname, "away.html"),
         leaks: resolve(import.meta.dirname, "leaks.html"),
+        shelf: resolve(import.meta.dirname, "shelf.html"),
       },
     },
   },

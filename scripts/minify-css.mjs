@@ -65,6 +65,17 @@ const checks = {
     /prefers-reduced-motion:reduce/,
     /forced-colors:active/,
   ],
+  "dist/shelf.css": [
+    /light-dark\(/,
+    /color-mix\(/,
+    /:dir\(rtl\)/,
+    /--widgo-z:\s*2147483000\b/,
+    /grid-template-rows:subgrid/,
+    /@starting-style/,
+    /-webkit-touch-callout:none/,
+    /prefers-reduced-motion:reduce/,
+    /forced-colors:active/,
+  ],
   "dist/feedback.css": [
     /light-dark\(/,
     /color-mix\(/,
